@@ -1,0 +1,6 @@
+# Pre-registration: SSA of the Mediterranean residuals (Alf's 17:54 mail of 28 Nov) -- written 2026-11-28 before running
+Data: our ERSSTv6 Mediterranean monthly anomaly (same box and NOAA product as Alf's), Jan 1850 - Oct 2026 (n = 2122 months), baseline 1991-2020.
+Step 1: Richards (K between 0.2 and 50, B from a logistic step, nu free) + harmonic with the period fixed at 75.8 yr, fitted to the monthly anomaly (his model). Residuals = anomaly minus fit.
+Step 2: SSA of the residuals with window L = floor(N/3) (his choice); group definitions as in his script (Trend.rsd = 1:2, Har.rsd2 = 3:7, Har.rsd3 = 4:6, Har.rsd4 = 8:9). parestimate (ESPRIT) applied to the SSA object OF THE RESIDUALS. Also reported: the dominant period of each eigenvector pair from its Fourier peak.
+Step 3: Monte-Carlo SSA against red noise: 300 AR(1) surrogates (phi and variance from the residuals); each surrogate's variance projected onto the data's eigenvectors (Allen and Smith); a component is "distinguishable from AR(1) noise" if its data eigenvalue exceeds the 95th percentile of the surrogate values for that eigenvector.
+Comparison fixed in advance: the periods printed in Alf's script (287, 39.7, 26, 28.5 yr) are compared with ours; if they differ, the cause (wrong SSA object in the call, window length) is stated. No further tests are added after seeing the result.
