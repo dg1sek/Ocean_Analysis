@@ -1,0 +1,43 @@
+solar minima (knots), n = 19 : 1823.7 1833.2 1843.3 1855.8 1866.2 1878 1888.8 1900.9 1912.7 1923 1933.1 1943.6 1953.7 1964 1975.7 1985.9 1995.9 2008.4 2019.2 
+knots inside 1850-2026: 16  outside dropped: 3 
+N = 2122  L = 707 
+logistic on trend.solar:        A        K        B       t0 
+  -0.170    2.226    0.103 2017.362 
+Richards (B fixed):        A        K       nu       t0 
+  -0.168    2.076    0.867 2015.413 
+which.min(rss) = 59  -> p_grid[idx] = 75.8 
+RSS with period = index (59 yr): 49.7469   RSS with period = 75.8 yr: 17.3511
+coef (period=index):        A        K       nu       t0    alpha     beta 
+  -0.156    2.607    0.722 2018.687    0.113   -0.082 
+coef (period=75.8):        A        K       nu       t0    alpha     beta 
+  -0.239    8.000    2.576 2059.701   -0.086   -0.236 
+
+parestimate on s.trd = SSA of trend.solar (what his residual script actually calls) (months | years)
+                              Trend.rsd                                Har.rsd2 
+                         "3418 / -3418" "480.6 / -480.6 / 287.2 / -287.2 / Inf" 
+                               Har.rsd3                                Har.rsd4 
+                 "Inf / 311.9 / -311.9"                            "345 / -345" 
+                          Trend.rsd                            Har.rsd2 
+                   "284.8 / -284.8" "40.1 / -40.1 / 23.9 / -23.9 / Inf" 
+                           Har.rsd3                            Har.rsd4 
+                   "Inf / 26 / -26"                      "28.8 / -28.8" 
+
+parestimate on SSA of residuals res59 (months | years)
+                              Trend.rsd                                Har.rsd2 
+                         "1233 / -1233" "Inf / 429.6 / -429.6 / 279.2 / -279.2" 
+                               Har.rsd3                                Har.rsd4 
+                 "Inf / 356.1 / -356.1"                            "354 / -354" 
+                          Trend.rsd                            Har.rsd2 
+                   "102.7 / -102.7" "Inf / 35.8 / -35.8 / 23.3 / -23.3" 
+                           Har.rsd3                            Har.rsd4 
+               "Inf / 29.7 / -29.7"                      "29.5 / -29.5" 
+
+parestimate on SSA of residuals res758 (months | years)
+                              Trend.rsd                                Har.rsd2 
+                       "305.8 / -305.8" "413.7 / -413.7 / 271.1 / -271.1 / Inf" 
+                               Har.rsd3                                Har.rsd4 
+                 "Inf / 347.7 / -347.7"                             "Inf / Inf" 
+                          Trend.rsd                            Har.rsd2 
+                     "25.5 / -25.5" "34.5 / -34.5 / 22.6 / -22.6 / Inf" 
+                           Har.rsd3                            Har.rsd4 
+                   "Inf / 29 / -29"                         "Inf / Inf" 

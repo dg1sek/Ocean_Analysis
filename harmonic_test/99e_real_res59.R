@@ -1,0 +1,6 @@
+suppressMessages({library(Rssa)}); ch <- readRDS("out/alf_chain.rds"); t <- ch$t; L <- ch$L
+esp <- function(s, g) { pe <- try(parestimate(s, groups = list(g), method = "esprit"), silent = TRUE); if (inherits(pe, "try-error")) return(NA_real_); p <- pe$periods; m <- pe$moduli; ok <- is.finite(p) & p > 0 & p < 1e5; if (!any(ok)) NA_real_ else p[ok][which.max(m[ok])]/12 }
+mlc <- function(y) { g <- seq(5, 130, by = .1); g[which.min(sapply(g, function(p) { w <- 2*pi/p; sum(lm.fit(cbind(1, cos(w*t), sin(w*t)), y)$residuals^2) }))] }
+r <- ch$res59; s <- ssa(r, L = L); grp <- list(`3:4` = 3:4, `4:5` = 4:5, `5:6` = 5:6, `6:7` = 6:7, `8:9` = 8:9, `4:6 (triple)` = 4:6, `3:5 (triple)` = 3:5, `5:7 (triple)` = 5:7, `3:7` = 3:7); rc <- reconstruct(s, groups = grp)
+out <- do.call(rbind, lapply(names(grp), function(g) data.frame(group = g, size = length(grp[[g]]), ESPRIT_yr = round(esp(s, grp[[g]]), 1), ML_on_component_yr = mlc(as.numeric(rc[[g]])))))
+out$diff_pct <- round(100*(out$ESPRIT_yr - out$ML_on_component_yr)/out$ML_on_component_yr, 0); print(out, row.names = FALSE); write.csv(out, "out/ssa_vs_ml_real_res59.csv", row.names = FALSE)

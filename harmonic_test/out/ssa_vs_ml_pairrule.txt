@@ -1,0 +1,4 @@
+S1 L=N/3 (59 yr): ESPRIT pair median 89.6 (SD 13.6, found 100/100) | triple median 86.3 (SD 15.0) | ML median 86.0 (SD 22.8) | median |pair-ML|/P = 22.9% | share |pair-ML|>5%: 89%
+S1 L=N/2 (88 yr): ESPRIT pair median 87.3 (SD 14.7, found 100/100) | triple median 85.8 (SD 15.9) | ML median 86.0 (SD 22.8) | median |pair-ML|/P = 27.6% | share |pair-ML|>5%: 91%
+S2 L=N/3 (59 yr): ESPRIT pair median 91.5 (SD 18.0, found 100/100) | triple median 86.6 (SD 20.1) | ML median 76.5 (SD 17.3) | median |pair-ML|/P = 28.1% | share |pair-ML|>5%: 91%
+S2 L=N/2 (88 yr): ESPRIT pair median 91.6 (SD 23.9, found 100/100) | triple median 81.6 (SD 23.7) | ML median 76.5 (SD 17.3) | median |pair-ML|/P = 32.4% | share |pair-ML|>5%: 94%
