@@ -1,0 +1,7 @@
+real MED: residual sd about the quadratic = 0.287 K
+S0   n = 400 | flagged (60-90 yr, p<0.05): AR(1) null 2.5 %, AR(2) null 3.2 % | median AIC gain -2.6 (90th pct 1.2) | forecast rule passes 0.2 %
+S1a  n = 400 | flagged (60-90 yr, p<0.05): AR(1) null 4.8 %, AR(2) null 2.8 % | median AIC gain -2.5 (90th pct 3.1) | forecast rule passes 3.0 %
+S1b  n = 400 | flagged (60-90 yr, p<0.05): AR(1) null 18.0 %, AR(2) null 13.2 % | median AIC gain 0.5 (90th pct 8.9) | forecast rule passes 8.5 %
+S2   n = 400 | flagged (60-90 yr, p<0.05): AR(1) null 43.5 %, AR(2) null 31.2 % | median AIC gain 4.4 (90th pct 11.2) | forecast rule passes 13.8 %
+
+real MED (1850-2025): best period 74 yr, AIC gain 13.5; p (AR(1) null) = 0.000, p (AR(2) null) = 0.000

@@ -1,0 +1,40 @@
+CHIRPS dims: longitude latitude time 
+CHIRPS: 347155200 1738368000  dim 228 88 530 
+
+=== Q1 JJAS rain trend 1981-2024 (CHIRPS) ===
+   box mean_1981_2010_mm slope_mm_per_dec    lo    hi pct_per_dec pct_lo pct_hi
+ SAHEL             429.6            23.97 14.36 33.59         5.6    3.3    7.8
+  SSAH              23.3             1.59  0.60  2.58         6.8    2.6   11.1
+  CORE               5.0             0.35  0.02  0.68         7.0    0.3   13.6
+  phi n_eff mean_1981_99 mean_2000_24 supported
+ 0.00  44.0        420.7        461.8      TRUE
+ 0.00  44.0         23.2         25.2      TRUE
+ 0.11  35.3          5.0          5.4      TRUE
+
+=== Q2 Sep 2024 against the cell's mean annual total ===
+check: Sep-2024 months found: 1 
+   largest block centred at 27.5N -8.2E, lat 27.5-27.5, lon -8.2--8.2
+Morocco/Algeria strip 27-32N 9W-8E: 0.07% of 1360 cells had Sep-2024 rain above their mean ANNUAL total; largest connected block 1 cells (773 km2 approx); max ratio Sep24/annual 1.0; max Sep24 101 mm
+   largest block centred at 25.1N -8.8E, lat 23.3-26.8, lon -10.7--6.2
+Sahara strip 18-32N: 1.65% of 12768 cells had Sep-2024 rain above their mean ANNUAL total; largest connected block 147 cells (113607 km2 approx); max ratio Sep24/annual 1.9; max Sep24 743 mm
+
+=== Q3 link JJAS rain (CHIRPS) with JJAS SST 1981-2024 ===
+  rain           sst r_raw r_detrended n_eff  p_detr r_first_diff    p_fd
+ SAHEL  NATL_SUBTROP  0.68        0.37    44 1.3e-02         0.53 2.8e-04
+ SAHEL NATL_SUBPOLAR  0.48        0.11    44 4.9e-01         0.05 7.6e-01
+ SAHEL           MED  0.74        0.57    44 6.4e-05         0.60 2.5e-05
+  SSAH  NATL_SUBTROP  0.56        0.41    44 5.8e-03         0.46 1.8e-03
+  SSAH NATL_SUBPOLAR  0.28       -0.04    44 8.2e-01        -0.06 6.8e-01
+  SSAH           MED  0.58        0.47    44 1.2e-03         0.43 3.7e-03
+
+=== Q4 GPCC 1901-2019, JJAS, box 10-20N 17W-40E ===
+Sahel JJAS GPCC: mean 384 mm; 1950-1969 mean 424 ; 1982-1999 343 ; 2000-2019 372 
+           sst r_detrended n_eff       p
+  NATL_SUBTROP        0.42  75.9 1.4e-04
+ NATL_SUBPOLAR        0.36  83.8 9.0e-04
+           MED        0.49  79.6 3.9e-06
+Q4b Sahel JJAS 1901-2019: strongest periodogram value in 60-100 yr at 95 yr; AR(1) phi 0.41; p = 0.004 (1000 surrogates)
+Q4c 20-yr running means Sahel rain vs NATL_SUBPOLAR SST 1901-2019: r = 0.37 (naive n 100, effective n about 5 independent 20-yr blocks)
+   same with detrended running means: r = 0.74
+null device 
+          1 

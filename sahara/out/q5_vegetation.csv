@@ -1,0 +1,3 @@
+"box","n_points","mean_ndvi","first5","last5","slope_per_dec","lo","hi","phi","n_eff","greening_supported","median_slope_per_dec","median_lo","pct_points_pos_slope","pct_points_sig_pos","pct_points_sig_neg","r_raw","r_detr","n_eff_r","p_detr","pct_points_ever_gt_0.2","pct_points_mean_gt_0.2"
+"SAHEL-V",395,0.324,0.307,0.353,0.0207,0.0109,0.0306,0,25,TRUE,0.0379,0.0172,80.3,44.6,5.1,0.88,0.82,24,0,73.7,59.2
+"SSAH-V",379,0.096,0.095,0.096,5e-04,-7e-04,0.0016,0.47,8.9,FALSE,-3e-04,-0.0014,36.7,13,22.8,-0.19,-0.49,24,0.0159,1.6,0

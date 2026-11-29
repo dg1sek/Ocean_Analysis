@@ -1,0 +1,10 @@
+# 103_ndvi_checks.R -- EXPLORATORY (not in PREREG Q5): file facts + points near the Sep-2024 rain block (22-24N, 12W-5W)
+d <- read.csv("data/ndvi/sahara-ndvi-augsep-MOD13A3-061-results.csv", check.names = FALSE); d$ndvi <- d[["MOD13A3_061__1_km_monthly_NDVI"]]
+cat("expected rows 741*25*2 =", 741*25*2, " present", nrow(d), " fill values", sum(d$ndvi <= -0.2), " dates:", format(range(as.Date(d$Date))), "\n")
+d$ndvi[d$ndvi <= -0.2] <- NA; d$year <- as.integer(substr(d$Date, 1, 4)); d$mon <- as.integer(substr(d$Date, 6, 7))
+cat("rows per month: Aug", sum(d$mon == 8), " Sep", sum(d$mon == 9), "; points with no rows at all:", 741 - length(unique(d$ID)), "\n")
+s <- d[d$Latitude >= 22 & d$Latitude <= 24 & d$Longitude >= -12 & d$Longitude <= -5, ]; cat("points in block region:", length(unique(s$ID)), "\n")
+a <- aggregate(ndvi ~ year, s, mean); print(round(a$ndvi, 3)); cat("Sep only 2024 vs Sep 2001-23 mean:", round(mean(s$ndvi[s$year == 2024 & s$mon == 9], na.rm = TRUE), 3), round(mean(s$ndvi[s$year < 2024 & s$mon == 9], na.rm = TRUE), 3), "\n")
+cat("max NDVI in region by year (Sep):\n"); print(round(tapply(s$ndvi[s$mon == 9], s$year[s$mon == 9], max, na.rm = TRUE), 3))
+# negative correlation SSAH-V: does it come from Aug vs Sep mixing? NDVI by month in SSAH-V vs sd
+q <- d[d$Latitude >= 18 & d$Latitude <= 24, ]; cat("SSAH-V NDVI quantiles (all):", round(quantile(q$ndvi, c(.05, .5, .95, .99), na.rm = TRUE), 3), "\n")
