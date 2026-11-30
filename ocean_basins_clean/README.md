@@ -14,6 +14,7 @@ Aufgeräumte Fassung der Kette aus Alf Löfflers Repository `Ocean_Basins` (Skri
 | `scripts/01_anomalie_solartrend.R` | → `out/01_anomalie_solartrend.rds` |
 | `scripts/02_richards_harmonisch.R` | → `out/02_richards_harmonisch.rds`, `out/02_scan_perioden.csv` |
 | `scripts/03_ssa_residuum.R` | → `out/03_ssa_residuum.rds` (zwei Fensterlängen) |
+| `scripts/04_fensterlaenge.R` | SSA-Fensterlängen 300–800 und das Restrauschen (Regeln: `PREREG_fenster.md`, Ergebnis: `RESULTS_fenster.md`) |
 | `tests/` | Vergleich mit Alfs Originalskripten (`vergleich_original.R`, `vergleich_tabelle.R`) |
 | `AUFFAELLIGKEITEN.md` | was beim Aufräumen aufgefallen ist (nichts wurde stillschweigend geändert) |
 
