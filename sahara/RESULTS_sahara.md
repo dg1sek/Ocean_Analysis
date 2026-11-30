@@ -51,3 +51,16 @@ Data: AppEEARS task `sahara_ndvi_augsep` (id 374c4a87-b201-4ade-b703-b20f2c7550a
 Median check SAHEL-V: +0.038/decade, lower bound +0.017 (same conclusion). Q5b rule (|r| > 0.4, p < 0.05) is formally met in both boxes, but SSAH-V has the opposite sign and a total NDVI range of only 0.094-0.098 (bare-soil level, soil-dominated; autocorrelation phi 0.47); not interpreted as vegetation response. Field significance not assessed.
 Exploratory (not in PREREG): 24 points in 22-24N, 12-5W (south of the Sep-2024 rain block): NDVI Aug+Sep 0.086-0.092 in all years, September 2024 = 0.085 vs 0.090 mean 2001-23; no greening response visible, but Aug/Sep is too early for a response to September rain (expected Oct-Nov) and the grid is 1 degree.
 Reading: **Sahel greening is supported** (NDVI +15 % from the first to the last five years, tied to the rain: detrended r 0.82), the **southern Sahara (18-24N) shows no greening in Aug/Sep** and has bare-soil NDVI (no point has a mean above 0.2). 2024 and 2025 are the two greenest Sahel years of the series (0.381, 0.373), 2020 and 2022 follow. Limits: 1-km single pixels on a 1-degree grid, soil-dominated NDVI, Aug/Sep only, 6.8 % of values absent; Oct-Nov (and the whole year) can be ordered later.
+
+## Q7 Rain season from daily rain, Sahel box 10-18N, 1981-2025 (run 2026-11-30 01:15; PREREG Addition 3 + amendment; `104_season_rain.R`, `out/q7_log.txt`, `out/q7_season_box.csv`, `out/q7_trends.csv`)
+Data: CHIRPS v2p0 daily-improved 0.25 deg via IRI Data Library, 10-20N 17W-40E, 1981-2025 (45 files, 624 MB, every year complete). 5,531 valid cells (mean JJAS rain >= 150 mm, 10-18N). Onset found in 91 % of cell-years (min 62 % in 1984, the only year below the 80 % rule: box value NA); cessation rule hit no 20-day dry run before 31 Dec in 0.6 % (set to day 365).
+Mean season: onset day 175 (about 24 June), cessation day 291 (about 18 October), length 116 days; 10 % / 90 % of the 1 May-31 Oct rain reached at day 170 / 261.
+| measure | trend, days per decade | 98.3 % interval (Bonferroni, 3 outcomes) | excludes 0 |
+|---|---|---|---|
+| onset | -0.2 | -1.3 .. +0.8 | no |
+| **cessation** | **+1.0** | **+0.1 .. +1.9** | **yes (just)** |
+| length | +1.3 | -0.1 .. +2.6 | no |
+| (Q7b) day of 10 % of rain | +0.5 | -0.7 .. +1.6 | no |
+| (Q7b) day of 90 % of rain | +0.5 | -0.4 .. +1.4 | no |
+| (Q7b) 90 %-10 % width | 0.0 | -1.2 .. +1.2 | no |
+Rule result: "shift supported" only for **cessation** (about +4.5 days over 45 years, lower bound barely above 0), not for onset or length; the threshold-free check (Q7b) shows no change of the rain distribution within the season (d90 +0.5 d/decade, n.s.). Reading: no robust change of start or length of the rain season in the Sahel box; a small late-season shift of the dry-spell cessation date that the cumulative-rain check does not confirm. Caveats: onset is found in 9 % fewer cell-years in the drier north, so the box mean mixes different cells in different years; the 20-day dry-run rule for the end is sensitive to single late showers; three outcomes tested (Bonferroni applied) plus six sensitivity rows; 1981-2025 contains the recovery from the 1980s drought, which is a step in total amount more than in timing.
