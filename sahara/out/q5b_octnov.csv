@@ -1,0 +1,3 @@
+"box","n_points","mean_ndvi_OctNov","mean_ndvi_AugSep","first5","last5","slope_per_dec","lo","hi","greening_supported","r_rain_detr","p_rain","r_with_AugSep_detr"
+"SAHEL-V",395,0.246,0.324,0.232,0.267,0.0168,0.0093,0.0242,TRUE,0.82,0,0.89
+"SSAH-V",324,0.096,0.096,0.096,0.098,0.001,2e-04,0.0018,TRUE,0.1,0.6532,0.53
