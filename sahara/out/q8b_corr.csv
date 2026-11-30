@@ -1,0 +1,10 @@
+"threshold","veg","rain","r_detrended","n_eff","p","r_raw","rule_met"
+"0.5","greenup","onset",0.81,25,0,0.8,TRUE
+"0.5","senesc","cessation",0.63,25,8e-04,0.69,TRUE
+"0.5","length","length",0.7,25,1e-04,0.75,TRUE
+"0.3","greenup","onset",0.77,16,5e-04,0.77,TRUE
+"0.3","senesc","cessation",0.61,16,0.0124,0.66,TRUE
+"0.3","length","length",0.48,15.3,0.0693,0.67,FALSE
+"0.7","greenup","onset",0.77,25,0,0.76,TRUE
+"0.7","senesc","cessation",0.61,25,0.0013,0.67,TRUE
+"0.7","length","length",0.65,25,4e-04,0.7,TRUE

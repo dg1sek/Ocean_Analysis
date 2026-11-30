@@ -13,4 +13,8 @@ Pre-registered rules and dated amendments: `PREREG_sahara.md`; results: `RESULTS
 | ERSST v5 regional series | `../harmonic_test/data/regional_monthly_ersst.csv` (derived, in the repository); source NOAA | public |
 | SILSO sunspot numbers (for `101_sahara_alf.R`) | https://www.sidc.be/SILSO/datafiles, `SN_d_tot_V2.0.csv` | CC BY-NC 4.0 (SILSO/Royal Observatory of Belgium): not redistributed here |
 
-Notes: the NDVI order took about 6 hours in AppEEARS (a request for all 12 months and a quality layer was estimated at 18+ more hours and cancelled). NDVI fill value is -3000 (raw) and is dropped by the scripts. Earthdata credentials belong in `~/.netrc`, never in a script or in git.
+Notes: one NDVI order of two months took about 6.5 hours in AppEEARS; the four-month orders (Dec-Mar and Apr-Jul, run in parallel) took about 12 hours each. Save the four files as `data/ndvi/sahara-ndvi-{augsep,octnov,decmar,aprjul}-MOD13A3-061-results.csv`; `106_vegseason.R` needs all four (Dec-Mar needs two date ranges because the range wraps the year: 12-01..12-31 and 01-01..03-31). NDVI fill value is -3000 (raw) and is dropped by the scripts. Earthdata credentials belong in `~/.netrc`, never in a script or in git.
+
+
+## Added 2026-11-30: `106_vegseason.R`
+Vegetation season (green-up, senescence, length) from all 12 months of NDVI, 2001-2025, compared with the rain season of `104_season_rain.R` (PREREG Addition 3, Q8). Results in `RESULTS_sahara.md` (part Q8) and `out/q8*.csv`.
