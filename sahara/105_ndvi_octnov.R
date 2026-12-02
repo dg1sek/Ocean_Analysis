@@ -1,11 +1,11 @@
 # 105_ndvi_octnov.R -- Oct+Nov NDVI (PREREG Addition 3: Q5 rules re-applied to Oct/Nov, Q8c partial (peak among Aug-Nov), Q8d). Run: Rscript 105_ndvi_octnov.R
 # ---- Reihenfolge und Dateien (Stand 2026-12-02) ----------------------------------------
-# Arbeitsordner: sahara/   Start: Rscript 105_ndvi_octnov.R   (jedes Skript in einer frischen R-Sitzung; es hängt nicht vom R-Environment ab)
+# Start: Rscript sahara/105_ndvi_octnov.R (Arbeitsordner egal, solange er innerhalb des Projekts liegt), oder in RStudio *Source*. Pfade laufen über here::here(): Projektwurzel = Ordner mit der Datei .here (oder .Rproj); Paket "here" nötig.
 # Liest:   data/chirps_sahara.nc; data/ndvi/sahara-ndvi-augsep-MOD13A3-061-results.csv; data/ndvi/sahara-ndvi-octnov-MOD13A3-061-results.csv; out/q5_series.csv
 # Erzeugt: out/q5b_octnov.csv; out/q5b_octnov_series.csv; out/q8c_peak_month_partial.csv
 # Vorher auszuführen: 102_vegetation.R
 # ------------------------------------------------------------------------------------
-for (f in c("out/q5_series.csv")) if (!file.exists(f)) stop("Datei fehlt: ", f, " -- ", switch(f, "out/q5_series.csv" = "zuerst 102_vegetation.R ausführen"))
+for (f in c("out/q5_series.csv")) if (!file.exists(here::here("sahara", f))) stop("Datei fehlt: ", f, " -- ", switch(f, "out/q5_series.csv" = "zuerst 102_vegetation.R ausführen"))
 suppressMessages(library(ncdf4))
 set.seed(2026)
 ar1 <- function(x) {
@@ -39,8 +39,8 @@ d$year <- as.integer(substr(d$Date, 1, 4))
 d$mon <- as.integer(substr(d$Date, 6, 7))
 d[, c("ID", "Latitude", "Longitude", "year", "mon", "ndvi")]
 }
-d <- rbind(rdf("data/ndvi/sahara-ndvi-augsep-MOD13A3-061-results.csv"),
-    rdf("data/ndvi/sahara-ndvi-octnov-MOD13A3-061-results.csv"))
+d <- rbind(rdf(here::here("sahara", "data", "ndvi", "sahara-ndvi-augsep-MOD13A3-061-results.csv")),
+    rdf(here::here("sahara", "data", "ndvi", "sahara-ndvi-octnov-MOD13A3-061-results.csv")))
 yrs <- 2001:2025
 cat("rows Oct/Nov:", sum(d$mon %in% 10:11), " missing/fill:", sum(is.na(d$ndvi[d$mon %in% 10:11])), "\n")
 on <- d[d$mon %in% 10:11, ]
@@ -53,7 +53,7 @@ idx[is.nan(idx)] <- NA
 lat <- setNames(unique(on[, c("ID", "Latitude")])$Latitude,
     unique(on[, c("ID", "Latitude")])$ID)[rownames(idx)]
 # CHIRPS JJAS box rain (monthly)
-nc <- nc_open("data/chirps_sahara.nc")
+nc <- nc_open(here::here("sahara", "data", "chirps_sahara.nc"))
 P <- ncvar_get(nc, "precip")
 lon <- nc$dim$longitude$vals
 la <- nc$dim$latitude$vals
@@ -70,7 +70,7 @@ rain <- function(lo, hi) {
       function(m) weighted.mean(m, matrix(rep(w, each = length(li)), length(li)), na.rm = TRUE))
   sapply(2001:2024, function(y) sum(mm[ry == y & rm %in% 6:9]))
 }
-as_ <- read.csv("out/q5_series.csv")
+as_ <- read.csv(here::here("sahara", "out", "q5_series.csv"))
 res <- NULL
 ser <- data.frame(year = yrs)
 for (b in list(c("SAHEL-V", 12, 18), c("SSAH-V", 18, 24))) {
@@ -94,8 +94,8 @@ res <- rbind(res, data.frame(box = b[1], n_points = sum(sel),
 }
 cat("\nOct/Nov NDVI index, same rules as Q5:\n")
 print(t(res))
-write.csv(res, "out/q5b_octnov.csv", row.names = FALSE)
-write.csv(ser, "out/q5b_octnov_series.csv", row.names = FALSE)
+write.csv(res, here::here("sahara", "out", "q5b_octnov.csv"), row.names = FALSE)
+write.csv(ser, here::here("sahara", "out", "q5b_octnov_series.csv"), row.names = FALSE)
 # Q8c partial: peak month among Aug, Sep, Oct, Nov per point (mean over years), by latitude band
 a4 <- d[d$ID %in% valid, ]
 mm <- tapply(a4$ndvi, list(a4$ID, a4$mon), mean, na.rm = TRUE)
@@ -107,7 +107,7 @@ band <- cut(la2, c(11.9, 14, 16, 18, 24))
 cat("\nQ8c (partial): month of the highest of Aug/Sep/Oct/Nov mean NDVI, share of points by latitude band (12-14, 14-16, 16-18, 18-24N):\n")
 tb <- table(band, pk)
 print(round(100*prop.table(tb, 1), 0))
-write.csv(as.data.frame.matrix(tb), "out/q8c_peak_month_partial.csv")
+write.csv(as.data.frame.matrix(tb), here::here("sahara", "out", "q8c_peak_month_partial.csv"))
 cat("share of points 12-18N whose Aug-Nov peak is Oct or Nov:",
     round(100*mean(pk[la2 >= 12 & la2 <= 18] >= 10), 1), "% ; mean NDVI Aug/Sep/Oct/Nov of 12-18N:",
     round(colMeans(mm[la2 >= 12 & la2 <= 18, c("8", "9", "10", "11")], na.rm = TRUE), 3), "\n")

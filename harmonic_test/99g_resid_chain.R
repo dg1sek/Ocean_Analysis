@@ -1,11 +1,11 @@
 # 99g_resid_chain.R -- PREREG_ssa_ml.md part D. Run: Rscript 99g_resid_chain.R
 # ---- Reihenfolge und Dateien (Stand 2026-12-02) ----------------------------------------
-# Arbeitsordner: harmonic_test/   Start: Rscript 99g_resid_chain.R   (jedes Skript in einer frischen R-Sitzung; es hängt nicht vom R-Environment ab)
+# Start: Rscript harmonic_test/99g_resid_chain.R (Arbeitsordner egal, solange er innerhalb des Projekts liegt), oder in RStudio *Source*. Pfade laufen über here::here(): Projektwurzel = Ordner mit der Datei .here (oder .Rproj); Paket "here" nötig.
 # Liest:   out/alf_chain.rds; out/knots.rds
 # Erzeugt: out/resid_surrogates.csv; out/resid_knot_shift.csv
 # Vorher auszuführen: 99a_alf_chain.R
 # ------------------------------------------------------------------------------------
-for (f in c("out/alf_chain.rds", "out/knots.rds")) if (!file.exists(f)) stop("Datei fehlt: ", f, " -- ", switch(f, "out/alf_chain.rds" = "zuerst 99a_alf_chain.R ausführen", "out/knots.rds" = "zuerst 99a_alf_chain.R ausführen (diese Fassung speichert die Knoten)"))
+for (f in c("out/alf_chain.rds", "out/knots.rds")) if (!file.exists(here::here("harmonic_test", f))) stop("Datei fehlt: ", f, " -- ", switch(f, "out/alf_chain.rds" = "zuerst 99a_alf_chain.R ausführen", "out/knots.rds" = "zuerst 99a_alf_chain.R ausführen (diese Fassung speichert die Knoten)"))
 suppressMessages({
   library(Rssa)
   library(minpack.lm)
@@ -14,13 +14,13 @@ suppressMessages({
   library(parallel)
     })
 set.seed(2026, kind = "L'Ecuyer-CMRG")
-ch <- readRDS("out/alf_chain.rds")
+ch <- readRDS(here::here("harmonic_test", "out", "alf_chain.rds"))
 t <- ch$t
 N <- length(t)
 L <- floor(N/3)
 anom <- ch$anomaly
 # knots from 99a log: recompute from solar file as in 99a (reuse cached knots if present)
-kn <- readRDS("out/knots.rds")
+kn <- readRDS(here::here("harmonic_test", "out", "knots.rds"))
 ctl <- nls.lm.control(maxiter = 500)
 tf <- function(...) tryCatch(suppressWarnings(nlsLM(...)), error = function(e) NULL)
 w <- 2*pi/75.8
@@ -93,7 +93,7 @@ for (dk in c(0, 3, 5.5)) {
       esprit_3_7 = round(esp(S$s, 3:7), 1), periods_3_8 = paste(round(S$per[3:8], 1), collapse = "/")))
 }
 print(sh, row.names = FALSE)
-write.csv(sh, "out/resid_knot_shift.csv", row.names = FALSE)
+write.csv(sh, here::here("harmonic_test", "out", "resid_knot_shift.csv"), row.names = FALSE)
 cat("\n=== D2b 100 surrogates (Richards trend + AR(1), no oscillation) ===\n")
 r0 <- anom - R0$trend
 ph <- sum(r0[-1]*r0[-N])/sum(r0^2)
@@ -118,4 +118,4 @@ cat(sprintf("share of variance in components 3-7: real %.1f%%; surrogates median
 cat(sprintf("dominant eigenvector period (components 3-8): real %.1f yr; surrogates median %.1f yr (5-95%%: %.1f-%.1f); share of surrogates within 20%% of real: %.0f%%\n",
     S0$dom, median(sg[, 2]), quantile(sg[, 2], .05), quantile(sg[, 2], .95),
     100*mean(abs(sg[, 2] - S0$dom)/S0$dom < .2)))
-write.csv(sg, "out/resid_surrogates.csv", row.names = FALSE)
+write.csv(sg, here::here("harmonic_test", "out", "resid_surrogates.csv"), row.names = FALSE)

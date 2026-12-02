@@ -1,12 +1,12 @@
 # 106_vegseason.R -- Q8a-c of PREREG_sahara.md Addition 3: vegetation season from 12 months of NDVI vs rain season (Q7). Run: Rscript 106_vegseason.R
 # Implementation details fixed before looking at results: a point-year needs >= 10 of 12 monthly values; curve = calendar year Jan-Dec, values at day 15 of each month, linear interpolation (days 15..350 only).
 # ---- Reihenfolge und Dateien (Stand 2026-12-02) ----------------------------------------
-# Arbeitsordner: sahara/   Start: Rscript 106_vegseason.R   (jedes Skript in einer frischen R-Sitzung; es hängt nicht vom R-Environment ab)
+# Start: Rscript sahara/106_vegseason.R (Arbeitsordner egal, solange er innerhalb des Projekts liegt), oder in RStudio *Source*. Pfade laufen über here::here(): Projektwurzel = Ordner mit der Datei .here (oder .Rproj); Paket "here" nötig.
 # Liest:   out/q7_season_box.csv; data/ndvi/sahara-ndvi-{augsep,octnov,decmar,aprjul}-MOD13A3-061-results.csv
 # Erzeugt: out/q8_log.txt; out/q8a_trends.csv; out/q8b_corr.csv; out/q8_box_series.csv; out/q8c_peak_month_full.csv
 # Vorher auszuführen: 104_season_rain.R
 # ------------------------------------------------------------------------------------
-for (f in c("out/q7_season_box.csv")) if (!file.exists(f)) stop("Datei fehlt: ", f, " -- ", switch(f, "out/q7_season_box.csv" = "zuerst 104_season_rain.R ausführen"))
+for (f in c("out/q7_season_box.csv")) if (!file.exists(here::here("sahara", f))) stop("Datei fehlt: ", f, " -- ", switch(f, "out/q7_season_box.csv" = "zuerst 104_season_rain.R ausführen"))
 set.seed(2026)
 ar1 <- function(x) {
   x <- x - mean(x)
@@ -40,7 +40,7 @@ d$mon <- as.integer(substr(d$Date, 6, 7))
 d[, c("ID", "Latitude", "Longitude", "year", "mon", "ndvi")]
 }
 fl <- c("augsep", "octnov", "decmar", "aprjul")
-d <- do.call(rbind, lapply(fl, function(k) rdf(sprintf("data/ndvi/sahara-ndvi-%s-MOD13A3-061-results.csv",
+d <- do.call(rbind, lapply(fl, function(k) rdf(sprintf(here::here("sahara", "data", "ndvi", "sahara-ndvi-%s-MOD13A3-061-results.csv"),
     k))))
 cat("rows:", nrow(d), " months per point-year check:", unique(table(d$ID, d$year)[1, ]), "\n")
 yrs <- 2001:2025
@@ -80,7 +80,7 @@ for (p in c(.5, .3, .7)) {
   for (i in seq_len(sum(sel))) for (k in 1:25) gs[i, k, ] <- season(arr[which(sel)[i], k, ], p)
   S[[as.character(p)]] <- gs
 }
-q7 <- read.csv("out/q7_season_box.csv")
+q7 <- read.csv(here::here("sahara", "out", "q7_season_box.csv"))
 q7 <- q7[q7$year %in% yrs, ]
 res <- NULL
 cor_res <- NULL
@@ -116,7 +116,7 @@ cor_res <- rbind(cor_res, data.frame(threshold = p, veg = pr[1], rain = pr[2],
     r_raw = round(cr0, 2), rule_met = abs(cr["r"]) > .4 & cr["p"] < .05))
 }
 }
-sink("out/q8_log.txt", split = TRUE)
+sink(here::here("sahara", "out", "q8_log.txt"), split = TRUE)
 cat("Q8a: vegetation season, points 10-18N (n =", sum(sel),
     "), 2001-2025, trends per decade (98.3 % Bonferroni interval)\n")
 print(res, row.names = FALSE)
@@ -140,7 +140,7 @@ cat("share of points 12-18N peaking in Aug/Sep:", round(100*mean(pk[s1218] %in% 
     round(100*mean(!(pk[s1218] %in% 7:11)), 1), "%\n")
 cat("mean seasonal cycle of NDVI, points selected (Jan-Dec):", round(colMeans(cyc[sel, ]), 3), "\n")
 sink()
-write.csv(res, "out/q8a_trends.csv", row.names = FALSE)
-write.csv(cor_res, "out/q8b_corr.csv", row.names = FALSE)
-write.csv(box[["0.5"]], "out/q8_box_series.csv", row.names = FALSE)
-write.csv(as.data.frame.matrix(tb), "out/q8c_peak_month_full.csv")
+write.csv(res, here::here("sahara", "out", "q8a_trends.csv"), row.names = FALSE)
+write.csv(cor_res, here::here("sahara", "out", "q8b_corr.csv"), row.names = FALSE)
+write.csv(box[["0.5"]], here::here("sahara", "out", "q8_box_series.csv"), row.names = FALSE)
+write.csv(as.data.frame.matrix(tb), here::here("sahara", "out", "q8c_peak_month_full.csv"))

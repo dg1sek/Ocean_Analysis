@@ -1,11 +1,11 @@
 # 102_vegetation.R -- Q5 of PREREG_sahara.md (MODIS NDVI Aug+Sep, 741 points, 2001-2025). Run: Rscript 102_vegetation.R
 # ---- Reihenfolge und Dateien (Stand 2026-12-02) ----------------------------------------
-# Arbeitsordner: sahara/   Start: Rscript 102_vegetation.R   (jedes Skript in einer frischen R-Sitzung; es hängt nicht vom R-Environment ab)
+# Start: Rscript sahara/102_vegetation.R (Arbeitsordner egal, solange er innerhalb des Projekts liegt), oder in RStudio *Source*. Pfade laufen über here::here(): Projektwurzel = Ordner mit der Datei .here (oder .Rproj); Paket "here" nötig.
 # Liest:   data/chirps_sahara.nc; data/ndvi/sahara-ndvi-augsep-MOD13A3-061-results.csv
 # Erzeugt: out/q5_vegetation.csv; out/q5_series.csv; out/ndvi_fig.png
 # Vorher auszuführen: nichts (läuft allein), muss aber VOR 105 laufen
 # ------------------------------------------------------------------------------------
-for (f in c("data/ndvi/sahara-ndvi-augsep-MOD13A3-061-results.csv")) if (!file.exists(f)) stop("Datei fehlt: ", f, " -- ", switch(f, "data/ndvi/sahara-ndvi-augsep-MOD13A3-061-results.csv" = "NDVI-Datei aus dem privaten Repo (daten/) nach data/ndvi/ kopieren"))
+for (f in c("data/ndvi/sahara-ndvi-augsep-MOD13A3-061-results.csv")) if (!file.exists(here::here("sahara", f))) stop("Datei fehlt: ", f, " -- ", switch(f, "data/ndvi/sahara-ndvi-augsep-MOD13A3-061-results.csv" = "NDVI-Datei aus dem privaten Repo (daten/) nach data/ndvi/ kopieren"))
 suppressMessages({
   library(ncdf4)
     })
@@ -33,7 +33,7 @@ corr_ne <- function(x, y) {
   tt <- r*sqrt((ne - 2)/(1 - r^2))
   c(r = r, n_eff = ne, p = 2*pt(-abs(tt), ne - 2))
 }
-d <- read.csv("data/ndvi/sahara-ndvi-augsep-MOD13A3-061-results.csv", check.names = FALSE)
+d <- read.csv(here::here("sahara", "data", "ndvi", "sahara-ndvi-augsep-MOD13A3-061-results.csv"), check.names = FALSE)
 nm <- grep("_1_km_monthly_NDVI$", names(d), value = TRUE)
 d$ndvi <- d[[nm]]
 cat("rows", nrow(d), " points", length(unique(d$ID)), " NDVI range", range(d$ndvi, na.rm = TRUE),
@@ -52,7 +52,7 @@ idx[is.nan(idx)] <- NA
 lat <- setNames(pts$Latitude, pts$ID)[rownames(idx)]
 boxes <- list("SAHEL-V" = c(12, 18), "SSAH-V" = c(18, 24))
 # CHIRPS JJAS rain of the same boxes
-nc <- nc_open("data/chirps_sahara.nc")
+nc <- nc_open(here::here("sahara", "data", "chirps_sahara.nc"))
 P <- ncvar_get(nc, "precip")
 lon <- nc$dim$longitude$vals
 la <- nc$dim$latitude$vals
@@ -108,11 +108,11 @@ res <- rbind(res, data.frame(box = b, n_points = sum(sel), mean_ndvi = round(mea
     pct_points_mean_gt_0.2 = round(100*mean(rowMeans(m, na.rm = TRUE) > 0.2), 1)))
 }
 print(t(res))
-write.csv(res, "out/q5_vegetation.csv", row.names = FALSE)
-write.csv(series, "out/q5_series.csv", row.names = FALSE)
+write.csv(res, here::here("sahara", "out", "q5_vegetation.csv"), row.names = FALSE)
+write.csv(series, here::here("sahara", "out", "q5_series.csv"), row.names = FALSE)
 cat("\nBox series (mean Aug/Sep NDVI):\n")
 print(round(series[, c("year", "SAHEL-V", "SSAH-V")], 3))
-png("out/ndvi_fig.png", 1800, 1000, res = 200)
+png(here::here("sahara", "out", "ndvi_fig.png"), 1800, 1000, res = 200)
 par(mar = c(3, 4, 2, 4))
 plot(yrs, series[["SAHEL-V"]], type = "b", pch = 16, ylab = "mean NDVI Aug/Sep", xlab = "",
 main = "MODIS NDVI Aug+Sep 2001-2025, 12-18N (black) vs rain JJAS (blue)")

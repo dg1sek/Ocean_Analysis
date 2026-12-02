@@ -20,7 +20,7 @@ Notes: one NDVI order of two months took about 6.5 hours in AppEEARS; the four-m
 Vegetation season (green-up, senescence, length) from all 12 months of NDVI, 2001-2025, compared with the rain season of `104_season_rain.R` (PREREG Addition 3, Q8). Results in `RESULTS_sahara.md` (part Q8) and `out/q8*.csv`.
 
 ## Reihenfolge der Skripte / order of the scripts (Stand 2026-12-02)
-Jedes Skript wird in einer **frischen R-Sitzung** im Ordner `sahara/` gestartet (`Rscript <Skript>`; in RStudio *Session → Restart R*, Arbeitsordner = `sahara/`). Übergaben laufen **nur über Dateien in `out/`**, nicht über das R-Environment. Im Kopf jedes Skripts steht, was es liest, erzeugt und was vorher laufen muss; fehlende Dateien führen zu einer Meldung statt zu einem unklaren Fehler.
+Jedes Skript lässt sich aus **jedem Ordner innerhalb des Projekts** starten (`Rscript <Ordner>/<Skript>`, oder in RStudio bei geöffnetem Projekt *Source*): alle Dateipfade laufen über `here::here()` (Paket `here`). Projektwurzel ist der Ordner mit der Datei `.here` (oder `*.Rproj`), also der oberste Ordner des Repos; Voraussetzung ist, dass die Ordnerstruktur des Repos erhalten bleibt (`harmonic_test/`, `sahara/`, … nebeneinander). Ein `setwd()` ist nicht nötig, und das R-Environment muss nicht geleert oder geschont werden: Kein Skript braucht Objekte aus dem Environment eines anderen; Übergaben laufen **nur über Dateien in `out/`**. Im Kopf jedes Skripts steht, was es liest, erzeugt und was vorher laufen muss; fehlende Dateien führen zu einer Meldung statt zu einem unklaren Fehler.
 
 | Skript | Liest | Vorher |
 |---|---|---|
