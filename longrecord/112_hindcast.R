@@ -1,6 +1,6 @@
 # 112_hindcast.R -- PREREG_hindcast.md. Run: Rscript 112_hindcast.R (from longrecord/)
 # ---- Reihenfolge und Dateien (Stand 2026-12-02) ----------------------------------------
-# Arbeitsordner: longrecord/   Start: Rscript 112_hindcast.R   (jedes Skript in einer frischen R-Sitzung; es hängt nicht vom R-Environment ab)
+# Start: Rscript longrecord/112_hindcast.R (Arbeitsordner egal, solange er innerhalb des Projekts liegt), oder in RStudio *Source*. Pfade laufen über here::here(): Projektwurzel = Ordner mit der Datei .here (oder .Rproj); Paket "here" nötig.
 # Liest:   ../harmonic_test/data/regional_monthly_ersst.csv
 # Erzeugt: out/q13_log.txt; out/q13_results.rds
 # Vorher auszuführen: nichts (läuft allein)
@@ -8,7 +8,7 @@
 suppressMessages(library(parallel))
 set.seed(2026, kind = "L'Ecuyer-CMRG")
 NC <- 6
-d <- read.csv("../harmonic_test/data/regional_monthly_ersst.csv")
+d <- read.csv(here::here("harmonic_test", "data", "regional_monthly_ersst.csv"))
 S4 <- c("MED", "GOM", "NATL_SUBPOLAR", "NATL_SUBTROP")
 A <- sapply(S4, function(nm) tapply(d[[nm]], d$year, mean, na.rm = TRUE))
 yrs <- as.integer(rownames(A))
@@ -69,7 +69,7 @@ if (detail) {
 }
 out
 }
-sink("out/q13_log.txt", split = TRUE)
+sink(here::here("longrecord", "out", "q13_log.txt"), split = TRUE)
 cat("=== Hindcast of the combined signal (4 SST channels), T0 = 1960, 1975, 1990 ===\n")
 res <- lapply(cuts, function(T0) hind(A, T0, TRUE))
 resM <- lapply(cuts, function(T0) hind(A[, 1, drop = FALSE], T0))
@@ -114,4 +114,4 @@ verdict <- all(sk2 > 0) && sum(Ds > 0) >= 2 && p < .05
 cat(sprintf("\nDECISION: skill(M2) > 0 at all cut-offs: %s; D > 0 at %d of 3 cut-offs; p(Dbar) = %.3f -> predictive value beyond trends: %s\n",
     all(sk2 > 0), sum(Ds > 0), p, verdict))
 sink()
-saveRDS(list(res = res, resM = resM, nul = nul, p = p), "out/q13_results.rds")
+saveRDS(list(res = res, resM = resM, nul = nul, p = p), here::here("longrecord", "out", "q13_results.rds"))

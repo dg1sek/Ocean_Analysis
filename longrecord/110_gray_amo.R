@@ -1,6 +1,6 @@
 # 110_gray_amo.R -- Q11a-d of PREREG_longrecord.md. Run: Rscript 110_gray_amo.R  (from this folder)
 # ---- Reihenfolge und Dateien (Stand 2026-12-02) ----------------------------------------
-# Arbeitsordner: longrecord/   Start: Rscript 110_gray_amo.R   (jedes Skript in einer frischen R-Sitzung; es hängt nicht vom R-Environment ab)
+# Start: Rscript longrecord/110_gray_amo.R (Arbeitsordner egal, solange er innerhalb des Projekts liegt), oder in RStudio *Source*. Pfade laufen über here::here(): Projektwurzel = Ordner mit der Datei .here (oder .Rproj); Paket "here" nötig.
 # Liest:   data/amo-gray2004.txt
 # Erzeugt: out/q11_log.txt; out/q11_results.rds
 # Vorher auszuführen: nichts (läuft allein)
@@ -8,7 +8,7 @@
 suppressMessages(library(parallel))
 set.seed(2026, kind = "L'Ecuyer-CMRG")
 NC <- 6
-L <- readLines("data/amo-gray2004.txt", encoding = "latin1")
+L <- readLines(here::here("longrecord", "data", "amo-gray2004.txt"), encoding = "latin1")
 L <- L[(grep("^Year", L)[1] + 1):length(L)]
 L <- trimws(L[grepl("^[0-9]{4}", L)])
 p <- strsplit(L, "[ \t]+")
@@ -19,7 +19,7 @@ N <- length(ssta)
 stopifnot(N == 424, yr[1] == 1567, yr[N] == 1990)
 y <- ssta
 t <- yr
-sink("out/q11_log.txt", split = TRUE)
+sink(here::here("longrecord", "out", "q11_log.txt"), split = TRUE)
 cat("R1 Gray SSTA: N =", N, " mean", round(mean(y), 3), "sd", round(sd(y), 3), "\n")
 Pg <- seq(60, 100, by = 1)
 Pw <- 50:150
@@ -132,7 +132,7 @@ Q11c <- Q11c_i && s12 > 0 && s21 > 0
 cat("Q11c(i) halves agree (period within 15 %, phase within 90 deg):", Q11c_i,
     "; stable and predictive in both directions:", Q11c, "\n")
 cat("\n=== Q11d overlap with instrumental AMO (descriptive) ===\n")
-A <- read.table("data/amon.us.long.data", skip = 1, nrows = 168, fill = TRUE)
+A <- read.table(here::here("longrecord", "data", "amon.us.long.data"), skip = 1, nrows = 168, fill = TRUE)
 A[A == -99.99] <- NA
 ay <- A[, 1]
 am <- rowMeans(A[, 2:13], na.rm = TRUE)
@@ -148,4 +148,4 @@ nf <- sum(c(!Q11a, !Q11b_cons, !Q11c))
 cat(sprintf("\nOverall (decision rule): Q11a %s, Q11b consistent with 75.8 %s, Q11c %s -> %s\n",
     Q11a, Q11b_cons, Q11c, if (!Q11a) "not supported" else if (nf == 0) "supported" else "present but not stable / not specific to 75.8"))
 sink()
-saveRDS(list(pv = pv, gw = gw, bs = bs, f1 = f1, f2 = f2, s12 = s12, s21 = s21), "out/q11_results.rds")
+saveRDS(list(pv = pv, gw = gw, bs = bs, f1 = f1, f2 = f2, s12 = s12, s21 = s21), here::here("longrecord", "out", "q11_results.rds"))

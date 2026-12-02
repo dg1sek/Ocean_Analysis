@@ -1,26 +1,26 @@
 # 108_block2024.R -- Q10 of PREREG_sahara.md Addition 5 (fine NDVI grid for the Sep-2024 rain block). Run: Rscript 108_block2024.R (from sahara/)
 # ---- Reihenfolge und Dateien (Stand 2026-12-02) ----------------------------------------
-# Arbeitsordner: sahara/   Start: Rscript 108_block2024.R   (jedes Skript in einer frischen R-Sitzung; es hängt nicht vom R-Environment ab)
+# Start: Rscript sahara/108_block2024.R (Arbeitsordner egal, solange er innerhalb des Projekts liegt), oder in RStudio *Source*. Pfade laufen über here::here(): Projektwurzel = Ordner mit der Datei .here (oder .Rproj); Paket "here" nötig.
 # Liest:   data/chirps_sahara.nc; data/ndvi/sahara-ndvi-block2024-MOD13A3-061-results.csv
 # Erzeugt: out/q10_log.txt; out/q10c_control_years.csv; out/q10_results.rds
 # Vorher auszuführen: nichts (läuft allein)
 # ------------------------------------------------------------------------------------
-for (f in c("data/ndvi/sahara-ndvi-block2024-MOD13A3-061-results.csv")) if (!file.exists(f)) stop("Datei fehlt: ", f, " -- ", switch(f, "data/ndvi/sahara-ndvi-block2024-MOD13A3-061-results.csv" = "NDVI-Datei aus dem privaten Repo (daten/) nach data/ndvi/ kopieren"))
+for (f in c("data/ndvi/sahara-ndvi-block2024-MOD13A3-061-results.csv")) if (!file.exists(here::here("sahara", f))) stop("Datei fehlt: ", f, " -- ", switch(f, "data/ndvi/sahara-ndvi-block2024-MOD13A3-061-results.csv" = "NDVI-Datei aus dem privaten Repo (daten/) nach data/ndvi/ kopieren"))
 suppressMessages(library(ncdf4))
 set.seed(2026)
-d <- read.csv("data/ndvi/sahara-ndvi-block2024-MOD13A3-061-results.csv", check.names = FALSE)
+d <- read.csv(here::here("sahara", "data", "ndvi", "sahara-ndvi-block2024-MOD13A3-061-results.csv"), check.names = FALSE)
 d$ndvi <- d[["MOD13A3_061__1_km_monthly_NDVI"]]
 d$ndvi[d$ndvi <= -0.2] <- NA
 d$year <- as.integer(substr(d$Date, 1, 4))
 d$mon <- as.integer(substr(d$Date, 6, 7))
 d <- d[, c("ID", "Latitude", "Longitude", "year", "mon", "ndvi")]
-sink("out/q10_log.txt", split = TRUE)
+sink(here::here("sahara", "out", "q10_log.txt"), split = TRUE)
 cat("rows", nrow(d), "(expected 90625); points", length(unique(d$ID)), "; fill/missing",
     sum(is.na(d$ndvi)), "\n")
 pts <- unique(d[, c("ID", "Latitude", "Longitude")])
 rownames(pts) <- pts$ID
 # CHIRPS: block definition (Sep rain > cell mean annual total 1981-2023)
-nc <- nc_open("data/chirps_sahara.nc")
+nc <- nc_open(here::here("sahara", "data", "chirps_sahara.nc"))
 P <- ncvar_get(nc, "precip")
 lon <- nc$dim$longitude$vals
 la <- nc$dim$latitude$vals
@@ -137,5 +137,5 @@ for (y in 2001:2023) {
 print(ctl, row.names = FALSE)
 cat(sprintf("2024: n %d, share z>2 %.3f, diff %.2f, gain %.4f\n", sum(b), sh_b, dm, gb))
 sink()
-write.csv(ctl, "out/q10c_control_years.csv", row.names = FALSE)
-saveRDS(list(z24 = z24, block = block, pts = pts), "out/q10_results.rds")
+write.csv(ctl, here::here("sahara", "out", "q10c_control_years.csv"), row.names = FALSE)
+saveRDS(list(z24 = z24, block = block, pts = pts), here::here("sahara", "out", "q10_results.rds"))

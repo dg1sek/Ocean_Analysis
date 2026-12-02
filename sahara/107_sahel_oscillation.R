@@ -1,6 +1,6 @@
 # 107_sahel_oscillation.R -- Q9 of PREREG_sahara.md Addition 4. Sahel JJAS rain (GPCC 1901-2019): oscillation vs regime change vs long memory. Run: Rscript 107_sahel_oscillation.R
 # ---- Reihenfolge und Dateien (Stand 2026-12-02) ----------------------------------------
-# Arbeitsordner: sahara/   Start: Rscript 107_sahel_oscillation.R   (jedes Skript in einer frischen R-Sitzung; es hängt nicht vom R-Environment ab)
+# Start: Rscript sahara/107_sahel_oscillation.R (Arbeitsordner egal, solange er innerhalb des Projekts liegt), oder in RStudio *Source*. Pfade laufen über here::here(): Projektwurzel = Ordner mit der Datei .here (oder .Rproj); Paket "here" nötig.
 # Liest:   GPCC-Datei (GPCC_FILE, Standard data/gpcc_v2020_1x1.nc)
 # Erzeugt: out/q9_log.txt; out/q9_results.rds
 # Vorher auszuführen: nichts (läuft allein), muss aber VOR longrecord/111 laufen
@@ -10,7 +10,7 @@ suppressMessages({
   library(parallel)
     })
 set.seed(2026, kind = "L'Ecuyer-CMRG")
-GP <- Sys.getenv("GPCC_FILE", "data/gpcc_v2020_1x1.nc")
+GP <- Sys.getenv("GPCC_FILE", here::here("sahara", "data", "gpcc_v2020_1x1.nc"))
 g <- nc_open(GP)
 ga <- g$dim$lat$vals
 gt <- as.Date(g$dim$time$vals, origin = "1800-01-01")
@@ -75,7 +75,7 @@ f4 <- function(t, y) {
   function(tn) best$co[1] + best$co[2]*tn + best$co[3]*pmax(tn - best$c0, 0)
 }
 fl <- list(M1_linear = f1, M2_sinus = f2, M3_step = f3, M4_broken = f4)
-sink("out/q9_log.txt", split = TRUE)
+sink(here::here("sahara", "out", "q9_log.txt"), split = TRUE)
 cat("=== Q9a blocked CV (6 blocks) ===\n")
 blk <- rep(1:6, times = c(20, 20, 20, 20, 20, 19))
 cv <- sapply(fl, function(f) {
@@ -205,4 +205,4 @@ nfail <- sum(c(Q9a != "oscillation favoured", !Q9b, !Q9c))
 cat(sprintf("\nOverall (Addition 4 decision rule): fails among Q9a, Q9b, Q9c = %d -> %s\n", nfail,
     if (nfail == 0) "supported" else if (nfail >= 2) "not distinguishable from a regime change" else "hint, unchanged"))
 sink()
-saveRDS(list(R = R, yg = yg, cv = cv, fw = fw, pv = pv, bs = bs, gn = gn), "out/q9_results.rds")
+saveRDS(list(R = R, yg = yg, cv = cv, fw = fw, pv = pv, bs = bs, gn = gn), here::here("sahara", "out", "q9_results.rds"))

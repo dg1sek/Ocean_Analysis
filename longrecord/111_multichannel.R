@@ -1,23 +1,23 @@
 # 111_multichannel.R -- PREREG_multichannel.md. Run: Rscript 111_multichannel.R (from longrecord/)
 # ---- Reihenfolge und Dateien (Stand 2026-12-02) ----------------------------------------
-# Arbeitsordner: longrecord/   Start: Rscript 111_multichannel.R   (jedes Skript in einer frischen R-Sitzung; es hängt nicht vom R-Environment ab)
+# Start: Rscript longrecord/111_multichannel.R (Arbeitsordner egal, solange er innerhalb des Projekts liegt), oder in RStudio *Source*. Pfade laufen über here::here(): Projektwurzel = Ordner mit der Datei .here (oder .Rproj); Paket "here" nötig.
 # Liest:   ../harmonic_test/data/regional_monthly_ersst.csv; ../sahara/out/q9_results.rds; data/amon.us.long.data
 # Erzeugt: out/q12_log.txt; out/q12_results.rds
 # Vorher auszuführen: sahara/107_sahel_oscillation.R
 # ------------------------------------------------------------------------------------
-for (f in c("../sahara/out/q9_results.rds")) if (!file.exists(f)) stop("Datei fehlt: ", f, " -- ", switch(f, "../sahara/out/q9_results.rds" = "zuerst sahara/107_sahel_oscillation.R ausführen"))
+for (f in c("../sahara/out/q9_results.rds")) if (!file.exists(here::here("longrecord", f))) stop("Datei fehlt: ", f, " -- ", switch(f, "../sahara/out/q9_results.rds" = "zuerst sahara/107_sahel_oscillation.R ausführen"))
 suppressMessages(library(parallel))
 set.seed(2026, kind = "L'Ecuyer-CMRG")
 NC <- 6
-d <- read.csv("../harmonic_test/data/regional_monthly_ersst.csv")
+d <- read.csv(here::here("harmonic_test", "data", "regional_monthly_ersst.csv"))
 ann <- function(nm) tapply(d[[nm]], d$year, mean, na.rm = TRUE)
 S4 <- c("MED", "GOM", "NATL_SUBPOLAR", "NATL_SUBTROP")
 CT <- c("WPWP", "NPAC", "NINO34")
 A <- sapply(c(S4, CT), ann)
 yrs <- as.integer(rownames(A))
-q9 <- readRDS("../sahara/out/q9_results.rds")
+q9 <- readRDS(here::here("sahara", "out", "q9_results.rds"))
 sah <- setNames(q9$R, q9$yg)
-am <- read.table("data/amon.us.long.data", skip = 1, nrows = 168, fill = TRUE)
+am <- read.table(here::here("longrecord", "data", "amon.us.long.data"), skip = 1, nrows = 168, fill = TRUE)
 am[am == -99.99] <- NA
 amo <- setNames(rowMeans(am[, 2:13], na.rm = TRUE), am[, 1])
 Pg <- 60:100
@@ -100,7 +100,7 @@ run <- function(y0, y1, quad, label) {
 }
 invisible(list(Rp = Rp, S = S, Pm = Pm, R758 = R758, p_max = p_max, p_758 = p_758))
 }
-sink("out/q12_log.txt", split = TRUE)
+sink(here::here("longrecord", "out", "q12_log.txt"), split = TRUE)
 r1 <- run(1901, 2019, FALSE)
 r2 <- run(1901, 2019, TRUE)
 r3 <- run(1950, 2019, FALSE)
@@ -108,4 +108,4 @@ cat(sprintf("\nDECISION (primary, 1901-2019 linear): common phase-locked mode: %
     r1$p_max < .05, r1$p_max < .05 && r1$Pm >= 65 && r1$Pm <= 90 && r1$p_758 < .05, r1$Pm, r1$p_max,
     r1$p_758))
 sink()
-saveRDS(list(r1 = r1, r2 = r2, r3 = r3), "out/q12_results.rds")
+saveRDS(list(r1 = r1, r2 = r2, r3 = r3), here::here("longrecord", "out", "q12_results.rds"))

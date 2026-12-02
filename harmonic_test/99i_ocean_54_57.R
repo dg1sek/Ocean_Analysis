@@ -1,20 +1,20 @@
 # 99i_ocean_54_57.R -- PREREG_ocean_54_57.md. Run: Rscript 99i_ocean_54_57.R (from harmonic_test/)
 # ---- Reihenfolge und Dateien (Stand 2026-12-02) ----------------------------------------
-# Arbeitsordner: harmonic_test/   Start: Rscript 99i_ocean_54_57.R   (jedes Skript in einer frischen R-Sitzung; es hängt nicht vom R-Environment ab)
+# Start: Rscript harmonic_test/99i_ocean_54_57.R (Arbeitsordner egal, solange er innerhalb des Projekts liegt), oder in RStudio *Source*. Pfade laufen über here::here(): Projektwurzel = Ordner mit der Datei .here (oder .Rproj); Paket "here" nötig.
 # Liest:   data/global_series.csv; data/regional_monthly_ersst.csv; data/solar/SN_d_tot_V2.0.csv (SILSO)
 # Erzeugt: out/ocean_54_57_log.txt; out/ocean_54_57_results.csv
 # Vorher auszuführen: nichts (läuft allein)
 # ------------------------------------------------------------------------------------
-for (f in c("data/solar/SN_d_tot_V2.0.csv")) if (!file.exists(f)) stop("Datei fehlt: ", f, " -- ", switch(f, "data/solar/SN_d_tot_V2.0.csv" = "SILSO-Sonnenflecken laden"))
+for (f in c("data/solar/SN_d_tot_V2.0.csv")) if (!file.exists(here::here("harmonic_test", f))) stop("Datei fehlt: ", f, " -- ", switch(f, "data/solar/SN_d_tot_V2.0.csv" = "SILSO-Sonnenflecken laden"))
 suppressMessages({
   library(mgcv)
   library(zoo)
     })
 set.seed(2026)
-dir.create("out", showWarnings = FALSE)
+dir.create(here::here("harmonic_test", "out"), showWarnings = FALSE)
 M <- 1000
 # ---- sun (as in 99h_solar_ssa.R) ----
-sn <- read.csv2("data/solar/SN_d_tot_V2.0.csv", header = FALSE,
+sn <- read.csv2(here::here("harmonic_test", "data", "solar", "SN_d_tot_V2.0.csv"), header = FALSE,
     col.names = c("year","month","day","dec_date","SN","SN_err","N_obs","Nr_st"), dec = ".")
 sn$SN[sn$SN < 0] <- NA
 sn$dec.yr <- sn$year + (sn$month - 1)/12 + sn$day/365.25
@@ -27,8 +27,8 @@ SP$dt.mnth <- as.numeric(as.yearmon(SP$dec.yr))
 SPm <- aggregate(fit ~ dt.mnth, SP, mean)
 SPm$idx <- round(SPm$dt.mnth*12)   # year*12 + (month-1)
 # ---- ocean ----
-oc <- read.csv("data/regional_monthly_ersst.csv")
-gl <- read.csv("data/global_series.csv")
+oc <- read.csv(here::here("harmonic_test", "data", "regional_monthly_ersst.csv"))
+gl <- read.csv(here::here("harmonic_test", "data", "global_series.csv"))
 oc$idx <- oc$year*12 + oc$month - 1
 gl$idx <- gl$year*12 + gl$month - 1
 oc <- merge(oc, gl[, c("idx", "ersst")], by = "idx")
@@ -71,7 +71,7 @@ maxcorr <- function(y, xs, mx = NULL) {
       })
   list(max = max(abs(r)), lag = lags[which.max(abs(r))], r = r)
 }
-sink("out/ocean_54_57_log.txt", split = TRUE)
+sink(here::here("harmonic_test", "out", "ocean_54_57_log.txt"), split = TRUE)
 cat(sprintf("M = %d surrogates per series\n", M))
 res <- list()
 halves <- list()
@@ -129,7 +129,7 @@ cat(sprintf("%-14s AR(%2d) n=%d | O1 R_T %.2f p %.3f | C1 R %.2f p %.3f | C2 R %
 }
 R <- do.call(rbind, res)
 rownames(R) <- NULL
-write.csv(R, "out/ocean_54_57_results.csv", row.names = FALSE)
+write.csv(R, here::here("harmonic_test", "out", "ocean_54_57_results.csv"), row.names = FALSE)
 R$pT_holm <- p.adjust(R$p_T, "holm")
 R$plink_holm <- p.adjust(R$p_link, "holm")
 cat("\n=== Summary (k of 13 with p < 0.05) ===\n")

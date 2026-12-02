@@ -1,19 +1,19 @@
 # 99h_solar_ssa.R -- PREREG_solar_ssa.md. Run: Rscript 99h_solar_ssa.R (from harmonic_test/)
 # ---- Reihenfolge und Dateien (Stand 2026-12-02) ----------------------------------------
-# Arbeitsordner: harmonic_test/   Start: Rscript 99h_solar_ssa.R   (jedes Skript in einer frischen R-Sitzung; es hängt nicht vom R-Environment ab)
+# Start: Rscript harmonic_test/99h_solar_ssa.R (Arbeitsordner egal, solange er innerhalb des Projekts liegt), oder in RStudio *Source*. Pfade laufen über here::here(): Projektwurzel = Ordner mit der Datei .here (oder .Rproj); Paket "here" nötig.
 # Liest:   data/solar/SN_d_tot_V2.0.csv (SILSO)
 # Erzeugt: out/solar_ssa_log.txt
 # Vorher auszuführen: nichts (läuft allein)
 # ------------------------------------------------------------------------------------
-for (f in c("data/solar/SN_d_tot_V2.0.csv")) if (!file.exists(f)) stop("Datei fehlt: ", f, " -- ", switch(f, "data/solar/SN_d_tot_V2.0.csv" = "SILSO-Sonnenflecken laden"))
+for (f in c("data/solar/SN_d_tot_V2.0.csv")) if (!file.exists(here::here("harmonic_test", f))) stop("Datei fehlt: ", f, " -- ", switch(f, "data/solar/SN_d_tot_V2.0.csv" = "SILSO-Sonnenflecken laden"))
 suppressMessages({
   library(Rssa)
   library(mgcv)
   library(zoo)
     })
 set.seed(2026)
-dir.create("out", showWarnings = FALSE)
-sn <- read.csv2("data/solar/SN_d_tot_V2.0.csv", header = FALSE,
+dir.create(here::here("harmonic_test", "out"), showWarnings = FALSE)
+sn <- read.csv2(here::here("harmonic_test", "data", "solar", "SN_d_tot_V2.0.csv"), header = FALSE,
     col.names = c("year","month","day","dec_date","SN","SN_err","N_obs","Nr_st"), dec = ".")
 sn$SN[sn$SN < 0] <- NA
 sn$dt.mnth <- sn$year + (sn$month - 1)/12
@@ -30,7 +30,7 @@ b <- 0.0136
 c2 <- -0.0000076
 SPm$TSI <- 1000*(a + b*SPm$fit + c2*SPm$fit^2)/a
 SPm$SI <- SPm$TSI - mean(SPm$TSI)
-sink("out/solar_ssa_log.txt", split = TRUE)
+sink(here::here("harmonic_test", "out", "solar_ssa_log.txt"), split = TRUE)
 N <- nrow(SPm)
 L <- floor(N/3)
 cat(sprintf("series %.2f-%.2f, N = %d (Alf: 2507), L = %d (Alf: 835)\n", min(SPm$dt.mnth),
