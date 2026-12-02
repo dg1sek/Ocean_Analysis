@@ -4,3 +4,15 @@ Design: PREREG_oos_ssa.md. Results: RESULTS_oos_ssa.md.
 
 ## Data not in this repository
 The daily sunspot file `data/solar/SN_d_tot_V2.0.csv` (used by `99a_alf_chain.R`) is not redistributed (SILSO, CC BY-NC 4.0). Download it from https://www.sidc.be/SILSO/datafiles ("Daily total sunspot number") and put it at `harmonic_test/data/solar/SN_d_tot_V2.0.csv`. Intermediate `.rds` caches are rebuilt by the scripts.
+
+## Reihenfolge der Skripte / order of the scripts (Stand 2026-12-02)
+Jedes Skript wird in einer **frischen R-Sitzung** im Ordner `harmonic_test/` gestartet (`Rscript <Skript>`, oder in RStudio *Session → Restart R*, Arbeitsordner auf diesen Ordner setzen, dann *Source*). Kein Skript braucht Objekte aus dem R-Environment eines anderen; Übergaben laufen **nur über Dateien in `out/`**. Zu jedem Skript steht im Kopf, was es liest, was es erzeugt und was vorher laufen muss; fehlt eine nötige Datei, bricht es sofort mit einem Hinweis ab.
+
+| Skript | Liest | Erzeugt | Vorher |
+|---|---|---|---|
+| `70_oos_forecast.R`, `71_ssa_windows.R`, `72_oos_richards.R`, `80_richards_replica.R`, `97_simulation.R`, `98_ssa_residuals.R` | `data/*.csv` | `out/*` | nichts |
+| **`99a_alf_chain.R`** | `data/regional_monthly_ersst.csv`, `data/solar/SN_d_tot_V2.0.csv` (SILSO) | `out/alf_chain.rds`, **`out/knots.rds`**, `out/alf_chain_scan.csv` | nichts |
+| `99b`, `99c`, `99d`, `99e`, `99f` | `out/alf_chain.rds` | siehe Skriptkopf | **99a** |
+| `99g_resid_chain.R` | `out/alf_chain.rds`, `out/knots.rds` | `out/resid_*.csv` | **99a** |
+
+Änderung 2026-12-02: `99a` speichert jetzt auch `out/knots.rds`. Bisher fehlte dieser Schritt im Skript (die Datei war von Hand erzeugt worden), und `99g` brach ohne sie ab.
