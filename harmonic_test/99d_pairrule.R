@@ -1,17 +1,17 @@
 # ---- Reihenfolge und Dateien (Stand 2026-12-02) ----------------------------------------
-# Arbeitsordner: harmonic_test/   Start: Rscript 99d_pairrule.R   (jedes Skript in einer frischen R-Sitzung; es hängt nicht vom R-Environment ab)
+# Start: Rscript harmonic_test/99d_pairrule.R (Arbeitsordner egal, solange er innerhalb des Projekts liegt), oder in RStudio *Source*. Pfade laufen über here::here(): Projektwurzel = Ordner mit der Datei .here (oder .Rproj); Paket "here" nötig.
 # Liest:   out/alf_chain.rds
 # Erzeugt: (nur Ausgabe auf dem Bildschirm)
 # Vorher auszuführen: 99a_alf_chain.R
 # ------------------------------------------------------------------------------------
-for (f in c("out/alf_chain.rds")) if (!file.exists(f)) stop("Datei fehlt: ", f, " -- ", switch(f, "out/alf_chain.rds" = "zuerst 99a_alf_chain.R ausführen"))
+for (f in c("out/alf_chain.rds")) if (!file.exists(here::here("harmonic_test", f))) stop("Datei fehlt: ", f, " -- ", switch(f, "out/alf_chain.rds" = "zuerst 99a_alf_chain.R ausführen"))
 suppressMessages({
   library(Rssa)
   library(parallel)
   library(splines)
     })
 set.seed(2026, kind = "L'Ecuyer-CMRG")
-ch <- readRDS("out/alf_chain.rds")
+ch <- readRDS(here::here("harmonic_test", "out", "alf_chain.rds"))
 t <- ch$t
 N <- length(t)
 rsd <- sd(ch$res758)

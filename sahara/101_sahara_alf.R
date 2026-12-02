@@ -1,14 +1,14 @@
 # 101_sahara_alf.R -- see PREREG_sahara.md, Addition 2. Run: Rscript 101_sahara_alf.R (needs the GPCC file path as in 100_sahara.R)
 # ---- Reihenfolge und Dateien (Stand 2026-12-02) ----------------------------------------
-# Arbeitsordner: sahara/   Start: Rscript 101_sahara_alf.R   (jedes Skript in einer frischen R-Sitzung; es hängt nicht vom R-Environment ab)
+# Start: Rscript sahara/101_sahara_alf.R (Arbeitsordner egal, solange er innerhalb des Projekts liegt), oder in RStudio *Source*. Pfade laufen über here::here(): Projektwurzel = Ordner mit der Datei .here (oder .Rproj); Paket "here" nötig.
 # Liest:   ../harmonic_test/data/regional_monthly_ersst.csv; ../harmonic_test/data/solar/SN_d_tot_V2.0.csv (SILSO); GPCC-Datei (GPCC_FILE, Standard data/gpcc_v2020_1x1.nc)
 # Erzeugt: (nur Ausgabe auf dem Bildschirm)
 # Vorher auszuführen: nichts (läuft allein)
 # ------------------------------------------------------------------------------------
 suppressMessages(library(ncdf4))
 set.seed(2026)
-GP <- Sys.getenv("GPCC_FILE", "data/gpcc_v2020_1x1.nc")   # GPCC v2020 1 deg, see README
-sst <- read.csv("../harmonic_test/data/regional_monthly_ersst.csv")
+GP <- Sys.getenv("GPCC_FILE", here::here("sahara", "data", "gpcc_v2020_1x1.nc"))   # GPCC v2020 1 deg, see README
+sst <- read.csv(here::here("harmonic_test", "data", "regional_monthly_ersst.csv"))
 ar1 <- function(x) {
   x <- x - mean(x)
   sum(x[-1]*x[-length(x)])/sum(x^2)
@@ -41,7 +41,7 @@ gm <- as.integer(format(gt, "%m"))
 yg <- 1901:2019
 R <- sapply(yg, function(y) sum(mm[gy == y & gm %in% 6:9]))
 Rd <- resid(lm(R ~ yg))
-sn <- read.csv2("../harmonic_test/data/solar/SN_d_tot_V2.0.csv", header = FALSE,
+sn <- read.csv2(here::here("harmonic_test", "data", "solar", "SN_d_tot_V2.0.csv"), header = FALSE,
     col.names = c("y", "m", "d", "dd", "SN", "e", "n", "s"), dec = ".")
 sn$SN[sn$SN < 0] <- NA
 SNa <- tapply(sn$SN, sn$y, mean, na.rm = TRUE)

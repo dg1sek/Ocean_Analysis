@@ -6,7 +6,7 @@ Design: PREREG_oos_ssa.md. Results: RESULTS_oos_ssa.md.
 The daily sunspot file `data/solar/SN_d_tot_V2.0.csv` (used by `99a_alf_chain.R`) is not redistributed (SILSO, CC BY-NC 4.0). Download it from https://www.sidc.be/SILSO/datafiles ("Daily total sunspot number") and put it at `harmonic_test/data/solar/SN_d_tot_V2.0.csv`. Intermediate `.rds` caches are rebuilt by the scripts.
 
 ## Reihenfolge der Skripte / order of the scripts (Stand 2026-12-02)
-Jedes Skript wird in einer **frischen R-Sitzung** im Ordner `harmonic_test/` gestartet (`Rscript <Skript>`, oder in RStudio *Session → Restart R*, Arbeitsordner auf diesen Ordner setzen, dann *Source*). Kein Skript braucht Objekte aus dem R-Environment eines anderen; Übergaben laufen **nur über Dateien in `out/`**. Zu jedem Skript steht im Kopf, was es liest, was es erzeugt und was vorher laufen muss; fehlt eine nötige Datei, bricht es sofort mit einem Hinweis ab.
+Jedes Skript lässt sich aus **jedem Ordner innerhalb des Projekts** starten (`Rscript <Ordner>/<Skript>`, oder in RStudio bei geöffnetem Projekt *Source*): alle Dateipfade laufen über `here::here()` (Paket `here`). Projektwurzel ist der Ordner mit der Datei `.here` (oder `*.Rproj`), also der oberste Ordner des Repos; Voraussetzung ist, dass die Ordnerstruktur des Repos erhalten bleibt (`harmonic_test/`, `sahara/`, … nebeneinander). Ein `setwd()` ist nicht nötig, und das R-Environment muss nicht geleert oder geschont werden: Kein Skript braucht Objekte aus dem Environment eines anderen; Übergaben laufen **nur über Dateien in `out/`**. Zu jedem Skript steht im Kopf, was es liest, was es erzeugt und was vorher laufen muss; fehlt eine nötige Datei, bricht es sofort mit einem Hinweis ab.
 
 | Skript | Liest | Erzeugt | Vorher |
 |---|---|---|---|

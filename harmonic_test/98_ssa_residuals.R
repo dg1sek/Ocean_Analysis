@@ -1,6 +1,6 @@
 # 98_ssa_residuals.R -- see PREREG_ssa_resid.md. Run: Rscript 98_ssa_residuals.R
 # ---- Reihenfolge und Dateien (Stand 2026-12-02) ----------------------------------------
-# Arbeitsordner: harmonic_test/   Start: Rscript 98_ssa_residuals.R   (jedes Skript in einer frischen R-Sitzung; es hängt nicht vom R-Environment ab)
+# Start: Rscript harmonic_test/98_ssa_residuals.R (Arbeitsordner egal, solange er innerhalb des Projekts liegt), oder in RStudio *Source*. Pfade laufen über here::here(): Projektwurzel = Ordner mit der Datei .here (oder .Rproj); Paket "here" nötig.
 # Liest:   data/regional_monthly_ersst.csv
 # Erzeugt: out/ssa_resid_mcssa.csv; out/ssa_resid_fig.png
 # Vorher auszuführen: nichts (läuft allein)
@@ -8,7 +8,7 @@
 suppressMessages(library(Rssa))
 suppressMessages(library(minpack.lm))
 set.seed(2026)
-rg <- read.csv("data/regional_monthly_ersst.csv")
+rg <- read.csv(here::here("harmonic_test", "data", "regional_monthly_ersst.csv"))
 t <- rg$t
 y <- rg$MED
 N <- length(y)
@@ -87,9 +87,9 @@ tab <- data.frame(k = 1:12, share_pct = round(100*lam/sum(eg$values), 1),
     above_95 = lam > hi)
 cat(sprintf("\nMC-SSA against AR(1) (phi = %.2f), 300 surrogates; eigenvalue of the data vs 95th percentile of the surrogate variance in the same eigen-direction:\n", ph))
 print(tab, row.names = FALSE)
-write.csv(tab, "out/ssa_resid_mcssa.csv", row.names = FALSE)
+write.csv(tab, here::here("harmonic_test", "out", "ssa_resid_mcssa.csv"), row.names = FALSE)
 rc <- reconstruct(s, groups = groups)
-png("out/ssa_resid_fig.png", 2000, 900, res = 200)
+png(here::here("harmonic_test", "out", "ssa_resid_fig.png"), 2000, 900, res = 200)
 par(mar = c(4, 4, 2, 1))
 matplot(t, cbind(rc$Trend.rsd, rc$Har.rsd2, rc$Har.rsd3, rc$Har.rsd4), type = "l", lty = 1,
     lwd = 1.5, col = c("#d62728", "#2ca02c", "#1f77b4", "#9467bd"), xlab = "Jahr",

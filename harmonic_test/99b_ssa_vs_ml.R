@@ -1,18 +1,18 @@
 # 99b_ssa_vs_ml.R -- see PREREG_ssa_ml.md, part B. Run: Rscript 99b_ssa_vs_ml.R
 # ---- Reihenfolge und Dateien (Stand 2026-12-02) ----------------------------------------
-# Arbeitsordner: harmonic_test/   Start: Rscript 99b_ssa_vs_ml.R   (jedes Skript in einer frischen R-Sitzung; es hängt nicht vom R-Environment ab)
+# Start: Rscript harmonic_test/99b_ssa_vs_ml.R (Arbeitsordner egal, solange er innerhalb des Projekts liegt), oder in RStudio *Source*. Pfade laufen über here::here(): Projektwurzel = Ordner mit der Datei .here (oder .Rproj); Paket "here" nötig.
 # Liest:   out/alf_chain.rds
 # Erzeugt: out/ssa_vs_ml_sim.rds; out/ssa_vs_ml_real.csv
 # Vorher auszuführen: 99a_alf_chain.R
 # ------------------------------------------------------------------------------------
-for (f in c("out/alf_chain.rds")) if (!file.exists(f)) stop("Datei fehlt: ", f, " -- ", switch(f, "out/alf_chain.rds" = "zuerst 99a_alf_chain.R ausführen"))
+for (f in c("out/alf_chain.rds")) if (!file.exists(here::here("harmonic_test", f))) stop("Datei fehlt: ", f, " -- ", switch(f, "out/alf_chain.rds" = "zuerst 99a_alf_chain.R ausführen"))
 suppressMessages({
   library(Rssa)
   library(parallel)
   library(splines)
     })
 set.seed(2026, kind = "L'Ecuyer-CMRG")
-ch <- readRDS("out/alf_chain.rds")
+ch <- readRDS(here::here("harmonic_test", "out", "alf_chain.rds"))
 t <- ch$t
 N <- length(t)
 L <- floor(N/3)
@@ -64,7 +64,7 @@ out <- rbind(out, data.frame(series = nm, group = g, size = length(grp[[g]]),
 }
 }
 print(out, row.names = FALSE)
-write.csv(out, "out/ssa_vs_ml_real.csv", row.names = FALSE)
+write.csv(out, here::here("harmonic_test", "out", "ssa_vs_ml_real.csv"), row.names = FALSE)
 # ---- B1: simulation
 cat("\n=== B1: simulation (N =", N, "months, L =", L, ", 200 reps) ===\n")
 rsd <- sd(ch$res758)
@@ -114,4 +114,4 @@ cat(sprintf("%s: pair found in %.0f%% of runs; ESPRIT(pair): median %.1f, SD %.1
 cat(sprintf("     triple: ESPRIT median %.1f, SD %.1f\n", median(r[, "trip"], na.rm = TRUE),
     sd(r[, "trip"], na.rm = TRUE)))
 }
-saveRDS(R, "out/ssa_vs_ml_sim.rds")
+saveRDS(R, here::here("harmonic_test", "out", "ssa_vs_ml_sim.rds"))

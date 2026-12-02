@@ -1,7 +1,7 @@
 # 104_season_rain.R -- Q7 of PREREG_sahara.md Addition 3 (+ amendment): rain-season onset/cessation from daily CHIRPS 0.25 deg, 1981-2025.
 # Data: IRI Data Library copy of CHIRPS v2p0 daily-improved 0p25, files data/daily/chirps_d_YYYY.nc (variable prcp, dims X,Y,T). Run: Rscript 104_season_rain.R
 # ---- Reihenfolge und Dateien (Stand 2026-12-02) ----------------------------------------
-# Arbeitsordner: sahara/   Start: Rscript 104_season_rain.R   (jedes Skript in einer frischen R-Sitzung; es hängt nicht vom R-Environment ab)
+# Start: Rscript sahara/104_season_rain.R (Arbeitsordner egal, solange er innerhalb des Projekts liegt), oder in RStudio *Source*. Pfade laufen über here::here(): Projektwurzel = Ordner mit der Datei .here (oder .Rproj); Paket "here" nötig.
 # Liest:   data/daily/chirps_d_YYYY.nc (täglicher CHIRPS-Regen, 45 Dateien; Ordner per DAILY_DIR änderbar)
 # Erzeugt: out/q7_season_box.csv; out/q7_trends.csv; out/q7_cells.rds; out/q7_log.txt
 # Vorher auszuführen: nichts (läuft allein), muss aber VOR 106 laufen
@@ -11,7 +11,7 @@ suppressMessages({
   library(parallel)
     })
 set.seed(2026)
-D <- Sys.getenv("DAILY_DIR", "data/daily")
+D <- Sys.getenv("DAILY_DIR", here::here("sahara", "data", "daily"))
 yrs <- 1981:2025
 ar1 <- function(x) {
   x <- x - mean(x)
@@ -98,7 +98,7 @@ valid <- jj >= 150 & yy >= 10 & yy <= 18
 valid[is.na(valid)] <- FALSE
 cat("valid cells (mean JJAS >= 150 mm, 10-18N):", sum(valid, na.rm = TRUE), "of", length(valid), "\n")
 w <- cos(y*pi/180)
-sink("out/q7_log.txt", split = TRUE)
+sink(here::here("sahara", "out", "q7_log.txt"), split = TRUE)
 bx <- function(v) sapply(seq_along(yrs), function(k) {
   m <- A[, , v, k]
   ok <- valid & !is.na(m)
@@ -127,7 +127,7 @@ print(round(B, 1), row.names = FALSE)
 cat("\nshare of cell-years with cessation flag (no 20-day dry run before 31 Dec):",
     round(mean(B$cess_flag_share), 3), " onset not found:", round(1 - mean(B$onset_valid_share), 3), "\n")
 sink()
-write.csv(B, "out/q7_season_box.csv", row.names = FALSE)
-write.csv(res, "out/q7_trends.csv", row.names = FALSE)
+write.csv(B, here::here("sahara", "out", "q7_season_box.csv"), row.names = FALSE)
+write.csv(res, here::here("sahara", "out", "q7_trends.csv"), row.names = FALSE)
 saveRDS(list(x = x, y = y, yrs = yrs, onset = A[, , 1, ], cess = A[, , 2, ], valid = valid),
-    "out/q7_cells.rds")
+    here::here("sahara", "out", "q7_cells.rds"))
