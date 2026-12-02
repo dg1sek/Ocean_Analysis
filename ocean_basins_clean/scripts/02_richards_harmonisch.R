@@ -1,9 +1,9 @@
 # 02_richards_harmonisch.R -- Eingang: out/01_*. Ausgang: out/02_richards_harmonisch.rds
 # Aufgabe: Richards-Kurve (b aus logistischer Anpassung) + Harmonische an den SOLAR-TREND anpassen (nicht an die Anomalie selbst,
 # so wie in Alfs Skript: y_vec = trd.sol), Periode 70-85 Jahre in 0.1er-Schritten scannen, beste Periode nehmen, Residuum bilden.
-source("scripts/00_einstellungen.R")
-if (!file.exists("out/01_anomalie_solartrend.rds")) stop("Datei fehlt: out/01_anomalie_solartrend.rds -- zuerst scripts/01_anomalie_solartrend.R ausführen (Arbeitsordner = ocean_basins_clean/)")
-e01   <- readRDS("out/01_anomalie_solartrend.rds")
+source(here::here("ocean_basins_clean", "scripts", "00_einstellungen.R"))
+if (!file.exists(here::here("ocean_basins_clean", "out", "01_anomalie_solartrend.rds"))) stop("Datei fehlt: out/01_anomalie_solartrend.rds -- zuerst scripts/01_anomalie_solartrend.R ausführen")
+e01   <- readRDS(here::here("ocean_basins_clean", "out", "01_anomalie_solartrend.rds"))
 reihe <- e01$reihe
 zeit  <- reihe$zeit_jahr
 wert <- reihe$solartrend
@@ -22,11 +22,11 @@ cat(sprintf("logistisch: %s\nRichards (b fest): %s\nbeste Periode %.1f Jahre, RS
     beste_periode, min(scan$rss, na.rm = TRUE)))
 saveRDS(list(reihe = reihe, scan = scan, beste_periode = beste_periode,
     koeffizienten = coef(fit_beste), b_fest = b_fest),
-    "out/02_richards_harmonisch.rds")
-write.csv(scan, "out/02_scan_perioden.csv", row.names = FALSE)
+    here::here("ocean_basins_clean", "out", "02_richards_harmonisch.rds"))
+write.csv(scan, here::here("ocean_basins_clean", "out", "02_scan_perioden.csv"), row.names = FALSE)
 ggplot(pivot_longer(reihe[, c("zeit_jahr", "solartrend", "modell")], -zeit_jahr),
     aes(zeit_jahr, value, col = name)) + geom_line() +
   labs(x = NULL, y = "Anomalie", col = NULL,
     title = "Solar-gekoppelter Trend und Richards + Harmonische",
     subtitle = sprintf("Periode %.1f Jahre", beste_periode))
-ggsave("abb/02_trend_und_modell.png", width = 8, height = 4)
+ggsave(here::here("ocean_basins_clean", "abb", "02_trend_und_modell.png"), width = 8, height = 4)

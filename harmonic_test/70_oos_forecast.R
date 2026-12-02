@@ -1,14 +1,14 @@
 # 70_oos_forecast.R -- out-of-sample test of the harmonic (PREREG_oos_ssa.md, part A). Run: Rscript 70_oos_forecast.R
 # ---- Reihenfolge und Dateien (Stand 2026-12-02) ----------------------------------------
-# Arbeitsordner: harmonic_test/   Start: Rscript 70_oos_forecast.R   (jedes Skript in einer frischen R-Sitzung; es hängt nicht vom R-Environment ab)
+# Start: Rscript harmonic_test/70_oos_forecast.R (Arbeitsordner egal, solange er innerhalb des Projekts liegt), oder in RStudio *Source*. Pfade laufen über here::here(): Projektwurzel = Ordner mit der Datei .here (oder .Rproj); Paket "here" nötig.
 # Liest:   data/global_series.csv; data/regional_monthly_ersst.csv; R/alf_tools.R
 # Erzeugt: out/oos_skill.csv
 # Vorher auszuführen: nichts (läuft allein)
 # ------------------------------------------------------------------------------------
-source("R/alf_tools.R")
+source(here::here("harmonic_test", "R", "alf_tools.R"))
 set.seed(2026)
-rg <- read.csv("data/regional_monthly_ersst.csv")
-gl <- read.csv("data/global_series.csv")
+rg <- read.csv(here::here("harmonic_test", "data", "regional_monthly_ersst.csv"))
+gl <- read.csv(here::here("harmonic_test", "data", "global_series.csv"))
 ann <- function(df, col) {
   d <- df[df$year <= 2025, ]
   tapply(d[[col]], d$year, mean)
@@ -71,6 +71,6 @@ print(res[[length(res)]], row.names = FALSE)
 }
 }
 R <- do.call(rbind, res)
-write.csv(R, "out/oos_skill.csv", row.names = FALSE)
+write.csv(R, here::here("harmonic_test", "out", "oos_skill.csv"), row.names = FALSE)
 cat("\nharmonic has forecast value (skill > null95 at >= 2 of 3 cut-offs):\n")
 print(tapply(R$skill > R$null95, R$series, sum) >= 2)

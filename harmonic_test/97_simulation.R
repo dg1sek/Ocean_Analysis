@@ -1,18 +1,18 @@
 # 97_simulation.R -- coupled stochastic oscillators (PREREG_sim.md). Run: Rscript 97_simulation.R
 # ---- Reihenfolge und Dateien (Stand 2026-12-02) ----------------------------------------
-# Arbeitsordner: harmonic_test/   Start: Rscript 97_simulation.R   (jedes Skript in einer frischen R-Sitzung; es hängt nicht vom R-Environment ab)
+# Start: Rscript harmonic_test/97_simulation.R (Arbeitsordner egal, solange er innerhalb des Projekts liegt), oder in RStudio *Source*. Pfade laufen über here::here(): Projektwurzel = Ordner mit der Datei .here (oder .Rproj); Paket "here" nötig.
 # Liest:   data/regional_monthly_ersst.csv; R/alf_tools.R
 # Erzeugt: out/sim_results.csv; out/sim_real_med.csv
 # Vorher auszuführen: nichts (läuft allein)
 # ------------------------------------------------------------------------------------
 suppressMessages(library(parallel))
-source("R/alf_tools.R")
+source(here::here("harmonic_test", "R", "alf_tools.R"))
 RNGkind("L'Ecuyer-CMRG")
 set.seed(2026)
 t <- 1850:2025
 n <- length(t)
 per <- 60:100
-rg <- read.csv("data/regional_monthly_ersst.csv")
+rg <- read.csv(here::here("harmonic_test", "data", "regional_monthly_ersst.csv"))
 rg <- rg[rg$year <= 2025, ]
 ymed <- as.numeric(tapply(rg$MED, rg$year, mean))
 X0 <- cbind(1, (t - 1988)/100, ((t - 1988)/100)^2)
@@ -104,7 +104,7 @@ cat(sprintf("%-4s n = %d | flagged (60-90 yr, p<0.05): AR(1) null %.1f %%, AR(2)
     scen, NS, 100*mean(fl1), 100*mean(fl2), median(m$gain), quantile(m$gain, .9), 100*mean(m$pass_fc)))
 }
 R <- do.call(rbind, res)
-write.csv(R, "out/sim_results.csv", row.names = FALSE)
+write.csv(R, here::here("harmonic_test", "out", "sim_results.csv"), row.names = FALSE)
 # real Mediterranean series
 o <- scanb(ymed)
 pa1 <- mean(null_max(ymed, "AR1", 300) >= o[["g"]])
@@ -114,4 +114,4 @@ cat(sprintf("\nreal MED (1850-2025): best period %d yr, AIC gain %.1f; p (AR(1) 
     o[["g"]],
 pa1, pa2))
 write.csv(data.frame(P = o[["P"]], gain = o[["g"]], p_ar1 = pa1, p_ar2 = pa2),
-"out/sim_real_med.csv", row.names = FALSE)
+here::here("harmonic_test", "out", "sim_real_med.csv"), row.names = FALSE)

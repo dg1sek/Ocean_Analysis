@@ -1,13 +1,13 @@
 # 71_ssa_windows.R -- SSA window length diagnostic (PREREG_oos_ssa.md, part B). Run: Rscript 71_ssa_windows.R
 # ---- Reihenfolge und Dateien (Stand 2026-12-02) ----------------------------------------
-# Arbeitsordner: harmonic_test/   Start: Rscript 71_ssa_windows.R   (jedes Skript in einer frischen R-Sitzung; es hängt nicht vom R-Environment ab)
+# Start: Rscript harmonic_test/71_ssa_windows.R (Arbeitsordner egal, solange er innerhalb des Projekts liegt), oder in RStudio *Source*. Pfade laufen über here::here(): Projektwurzel = Ordner mit der Datei .here (oder .Rproj); Paket "here" nötig.
 # Liest:   data/global_series.csv; data/regional_monthly_ersst.csv
 # Erzeugt: out/ssa_windows.csv
 # Vorher auszuführen: nichts (läuft allein)
 # ------------------------------------------------------------------------------------
 suppressMessages(library(Rssa))
-rg <- read.csv("data/regional_monthly_ersst.csv")
-gl <- read.csv("data/global_series.csv")
+rg <- read.csv(here::here("harmonic_test", "data", "regional_monthly_ersst.csv"))
+gl <- read.csv(here::here("harmonic_test", "data", "global_series.csv"))
 ann <- function(df, col) {
   d <- df[df$year <= 2025, ]
   tapply(d[[col]], d$year, mean)
@@ -38,4 +38,4 @@ out[[length(out)+1]] <- data.frame(series = nm, L = L, max_wcor_1to3 = round(m13
     periods_1to8 = paste(pe, collapse = ","))
 print(out[[length(out)]], row.names = FALSE)
 }
-write.csv(do.call(rbind, out), "out/ssa_windows.csv", row.names = FALSE)
+write.csv(do.call(rbind, out), here::here("harmonic_test", "out", "ssa_windows.csv"), row.names = FALSE)

@@ -1,9 +1,9 @@
 # 04_fensterlaenge.R -- PREREG_fenster.md. Eingang: out/02_*. Ausgang: out/04_fenster_*.csv. Rscript scripts/04_fensterlaenge.R
-source("scripts/00_einstellungen.R")
-if (!file.exists("out/02_richards_harmonisch.rds")) stop("Datei fehlt: out/02_richards_harmonisch.rds -- zuerst scripts/02_richards_harmonisch.R ausführen (Arbeitsordner = ocean_basins_clean/)")
+source(here::here("ocean_basins_clean", "scripts", "00_einstellungen.R"))
+if (!file.exists(here::here("ocean_basins_clean", "out", "02_richards_harmonisch.rds"))) stop("Datei fehlt: out/02_richards_harmonisch.rds -- zuerst scripts/02_richards_harmonisch.R ausführen")
 suppressMessages(library(parallel))
 set.seed(2026, kind = "L'Ecuyer-CMRG")
-res <- readRDS("out/02_richards_harmonisch.rds")$reihe$residuum_modell
+res <- readRDS(here::here("ocean_basins_clean", "out", "02_richards_harmonisch.rds"))$reihe$residuum_modell
 N <- length(res)
 L_liste <- c(300, 400, 500, 600, 707, 800)
 n_sur <- 200
@@ -55,7 +55,7 @@ ergebnis <- lapply(L_liste, function(L) {
 tab <- do.call(rbind, ergebnis)
 rownames(tab) <- NULL
 print(round(tab, 4), row.names = FALSE)
-write.csv(tab, "out/04_fenster_ergebnis.csv", row.names = FALSE)
+write.csv(tab, here::here("ocean_basins_clean", "out", "04_fenster_ergebnis.csv"), row.names = FALSE)
 R1 <- all(tab$offdiag > tab$p95_weiss) && sum(tab$offdiag > tab$p95_ar1) >= 5
 R2 <- sum(tab$offdiag <= tab$p95_ar1) >= 2
 rel <- (max(tab$per_12) - min(tab$per_12))/median(tab$per_12)

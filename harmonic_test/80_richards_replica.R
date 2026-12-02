@@ -1,14 +1,14 @@
 # 80_richards_replica.R -- see PREREG_richards.md. Run: Rscript 80_richards_replica.R
 # ---- Reihenfolge und Dateien (Stand 2026-12-02) ----------------------------------------
-# Arbeitsordner: harmonic_test/   Start: Rscript 80_richards_replica.R   (jedes Skript in einer frischen R-Sitzung; es hängt nicht vom R-Environment ab)
+# Start: Rscript harmonic_test/80_richards_replica.R (Arbeitsordner egal, solange er innerhalb des Projekts liegt), oder in RStudio *Source*. Pfade laufen über here::here(): Projektwurzel = Ordner mit der Datei .here (oder .Rproj); Paket "here" nötig.
 # Liest:   data/regional_monthly_ersst.csv; R/alf_tools.R
 # Erzeugt: out/richards_fig.png; out/richards_free_K_period_scan.csv; out/richards_K_profile.csv
 # Vorher auszuführen: nichts (läuft allein)
 # ------------------------------------------------------------------------------------
 suppressMessages(library(minpack.lm))
-source("R/alf_tools.R")
+source(here::here("harmonic_test", "R", "alf_tools.R"))
 set.seed(2026)
-rg <- read.csv("data/regional_monthly_ersst.csv")
+rg <- read.csv(here::here("harmonic_test", "data", "regional_monthly_ersst.csv"))
 rg <- rg[rg$year <= 2025, ]   # complete years only
 y <- as.numeric(tapply(rg$MED, rg$year, mean))
 t <- as.numeric(names(tapply(rg$MED, rg$year, mean)))
@@ -81,7 +81,7 @@ print(round(b, 3))
 cat("K on its bound (>= 7.99):", b$K >= 7.99, "\n")
 ok <- fr$P[fr$aic - min(fr$aic) < 2]
 cat(sprintf("R1 period: best %.1f yr; AIC within 2: %.1f - %.1f yr\n", b$P, min(ok), max(ok)))
-write.csv(fr, "out/richards_free_K_period_scan.csv", row.names = FALSE)
+write.csv(fr, here::here("harmonic_test", "out", "richards_free_K_period_scan.csv"), row.names = FALSE)
 # R2 K profile (k = 7)
 Ks <- c(2, 3, 4, 6, 8, 12, 20, 50)
 prof <- do.call(rbind, lapply(Ks, function(K) {
@@ -94,7 +94,7 @@ prof <- do.call(rbind, lapply(Ks, function(K) {
 prof$aic <- aic(prof$rss, 7)
 prof$dAIC <- round(prof$aic - min(prof$aic, na.rm = TRUE), 2)
 print(prof, row.names = FALSE)
-write.csv(prof, "out/richards_K_profile.csv", row.names = FALSE)
+write.csv(prof, here::here("harmonic_test", "out", "richards_K_profile.csv"), row.names = FALSE)
 # R3 quadratic + sinus (ML, AR(1)) on the same data: AIC on the same RSS scale (plain OLS RSS, k = 7: 3 trend + a,b,P + intercept counted in 3)
 sc <- sin_scan(y, t, seq(60, 100, by = .1), 2)
 P2 <- sc$period[which.max(sc$dAIC)]
@@ -122,9 +122,9 @@ nul <- replicate(300, pk(as.numeric(stats::filter(rnorm(n + 100, 0, sdi), phi,
     method = "recursive"))[-(1:100)])[1])
 cat(sprintf("R4 residuals: AR(1) = %.2f; largest periodogram peak 10-40 yr at %.1f yr, p = %.3f against AR(1) surrogates\n",
     phi, ob[2], mean(nul >= ob[1])))
-write.csv(data.frame(t = t, y = y, fitted = fit_best, resid = r), "out/richards_best_fit.csv",
+write.csv(data.frame(t = t, y = y, fitted = fit_best, resid = r), here::here("harmonic_test", "out", "richards_best_fit.csv"),
     row.names = FALSE)
-png("out/richards_fig.png", 2200, 900, res = 200)
+png(here::here("harmonic_test", "out", "richards_fig.png"), 2200, 900, res = 200)
 par(mfrow = c(1, 2), mar = c(4, 4, 2.5, 1))
 plot(t, y, pch = 16, cex = .5, col = "grey50", xlab = "Jahr", ylab = "Anomalie (K)",
     main = "ERSST Mittelmeer, Richards + Harmonische")

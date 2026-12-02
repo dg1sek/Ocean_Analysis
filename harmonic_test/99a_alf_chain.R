@@ -1,11 +1,11 @@
 # 99a_alf_chain.R -- see PREREG_ssa_ml.md, part A. Run: Rscript 99a_alf_chain.R
 # ---- Reihenfolge und Dateien (Stand 2026-12-02) ----------------------------------------
-# Arbeitsordner: harmonic_test/   Start: Rscript 99a_alf_chain.R   (jedes Skript in einer frischen R-Sitzung; es hängt nicht vom R-Environment ab)
+# Start: Rscript harmonic_test/99a_alf_chain.R (Arbeitsordner egal, solange er innerhalb des Projekts liegt), oder in RStudio *Source*. Pfade laufen über here::here(): Projektwurzel = Ordner mit der Datei .here (oder .Rproj); Paket "here" nötig.
 # Liest:   data/regional_monthly_ersst.csv; data/solar/SN_d_tot_V2.0.csv (SILSO, selbst laden, siehe README)
 # Erzeugt: out/alf_chain.rds; out/knots.rds; out/alf_chain_scan.csv
 # Vorher auszuführen: nichts (läuft allein), muss aber VOR 99b bis 99g laufen
 # ------------------------------------------------------------------------------------
-for (f in c("data/solar/SN_d_tot_V2.0.csv")) if (!file.exists(f)) stop("Datei fehlt: ", f, " -- ", switch(f, "data/solar/SN_d_tot_V2.0.csv" = "SILSO-Sonnenflecken von sidc.be/SILSO laden (Datei SN_d_tot_V2.0.csv)"))
+for (f in c("data/solar/SN_d_tot_V2.0.csv")) if (!file.exists(here::here("harmonic_test", f))) stop("Datei fehlt: ", f, " -- ", switch(f, "data/solar/SN_d_tot_V2.0.csv" = "SILSO-Sonnenflecken von sidc.be/SILSO laden (Datei SN_d_tot_V2.0.csv)"))
 suppressMessages({
   library(Rssa)
   library(minpack.lm)
@@ -17,7 +17,7 @@ suppressMessages({
     })
 set.seed(2026)
 # ---- A1 solar power as in Sun_power.R
-sn <- read.csv2("data/solar/SN_d_tot_V2.0.csv", header = FALSE,
+sn <- read.csv2(here::here("harmonic_test", "data", "solar", "SN_d_tot_V2.0.csv"), header = FALSE,
     col.names = c("year","month","day","dec_date","SN","SN_err","N_obs","Nr_st"), dec = ".")
 sn$SN[sn$SN < 0] <- NA
 sn$dt.mnth <- sn$year + (sn$month - 1)/12
@@ -37,9 +37,9 @@ SPm$SI <- SPm$TSI - mean(SPm$TSI)
 nodes <- which(diff(sign(diff(SPm$SI))) == 2) + 1
 kn <- SPm$dt.mnth[nodes]
 cat("solar minima (knots), n =", length(kn), ":", round(kn, 1), "\n")
-saveRDS(kn, "out/knots.rds")   # needed by 99g_resid_chain.R
+saveRDS(kn, here::here("harmonic_test", "out", "knots.rds"))   # needed by 99g_resid_chain.R
 # ---- MED anomaly as in Medi_anomaly.R
-rg <- read.csv("data/regional_monthly_ersst.csv")
+rg <- read.csv(here::here("harmonic_test", "data", "regional_monthly_ersst.csv"))
 dt <- rg$year + (rg$month - 1)/12
 Anom <- rg$MED
 anom <- itsmr::Resid(Anom, c("season", 12, "season", 6))
@@ -89,7 +89,7 @@ sc <- do.call(rbind, lapply(p_grid,
     }))
 rss.min <- which.min(sc$rss)
 cat("which.min(rss) =", rss.min, " -> p_grid[idx] =", p_grid[rss.min], "\n")
-write.csv(sc, "out/alf_chain_scan.csv", row.names = FALSE)
+write.csv(sc, here::here("harmonic_test", "out", "alf_chain_scan.csv"), row.names = FALSE)
 m59 <- fit_rh(t_vec, trend.solar, bfix, pr, rss.min)     # what his script does: p_val = rss.min (index!)
 m758 <- fit_rh(t_vec, trend.solar, bfix, pr, p_grid[rss.min])
 cat(sprintf("RSS with period = index (%d yr): %.4f   RSS with period = %.1f yr: %.4f\n", rss.min,
@@ -100,7 +100,7 @@ cat("coef (period=75.8): ")
 print(round(coef(m758), 3))
 saveRDS(list(t = t_vec, trend.solar = trend.solar, anomaly = anom, res59 = resid(m59),
     res758 = resid(m758), L = L, p_idx = rss.min, p_best = p_grid[rss.min]),
-    "out/alf_chain.rds")
+    here::here("harmonic_test", "out", "alf_chain.rds"))
 # ---- A3 parestimate
 s.trd <- ssa(trend.solar, L = L)
 grp <- list(Trend.rsd = 1:2, Har.rsd2 = 3:7, Har.rsd3 = 4:6, Har.rsd4 = 8:9)

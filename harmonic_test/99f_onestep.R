@@ -1,12 +1,12 @@
 # ---- Reihenfolge und Dateien (Stand 2026-12-02) ----------------------------------------
-# Arbeitsordner: harmonic_test/   Start: Rscript 99f_onestep.R   (jedes Skript in einer frischen R-Sitzung; es hängt nicht vom R-Environment ab)
+# Start: Rscript harmonic_test/99f_onestep.R (Arbeitsordner egal, solange er innerhalb des Projekts liegt), oder in RStudio *Source*. Pfade laufen über here::here(): Projektwurzel = Ordner mit der Datei .here (oder .Rproj); Paket "here" nötig.
 # Liest:   out/alf_chain.rds
 # Erzeugt: out/onestep_profile_K8.csv; out/onestep_profile_K50.csv
 # Vorher auszuführen: 99a_alf_chain.R
 # ------------------------------------------------------------------------------------
-for (f in c("out/alf_chain.rds")) if (!file.exists(f)) stop("Datei fehlt: ", f, " -- ", switch(f, "out/alf_chain.rds" = "zuerst 99a_alf_chain.R ausführen"))
+for (f in c("out/alf_chain.rds")) if (!file.exists(here::here("harmonic_test", f))) stop("Datei fehlt: ", f, " -- ", switch(f, "out/alf_chain.rds" = "zuerst 99a_alf_chain.R ausführen"))
 suppressMessages(library(minpack.lm))
-ch <- readRDS("out/alf_chain.rds")
+ch <- readRDS(here::here("harmonic_test", "out", "alf_chain.rds"))
 t <- ch$t
 y <- ch$trend.solar
 w <- 2*pi/75.8
@@ -56,7 +56,7 @@ for (Km in c(8, 50)) {
   print(round(pr[i, ], 3))
   show <- pr[pr[, "B"] %in% c(.02, .05, .08, .10, .11, .15, .20, .30, .40), c("B", "rss", "K", "nu", "t0")]
   print(round(show, 3))
-  write.csv(pr, sprintf("out/onestep_profile_K%d.csv", Km), row.names = FALSE)
+  write.csv(pr, sprintf(here::here("harmonic_test", "out", "onestep_profile_K%d.csv"), Km), row.names = FALSE)
 }
 # two-step C1 re-fit for the residual check
 m1 <- tf(y ~ A + (K - A)/(1 + exp(-B*(t - t0))), d,

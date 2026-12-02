@@ -1,12 +1,12 @@
 # 103_ndvi_checks.R -- EXPLORATORY (not in PREREG Q5): file facts + points near the Sep-2024 rain block (22-24N, 12W-5W)
 # ---- Reihenfolge und Dateien (Stand 2026-12-02) ----------------------------------------
-# Arbeitsordner: sahara/   Start: Rscript 103_ndvi_checks.R   (jedes Skript in einer frischen R-Sitzung; es hängt nicht vom R-Environment ab)
+# Start: Rscript sahara/103_ndvi_checks.R (Arbeitsordner egal, solange er innerhalb des Projekts liegt), oder in RStudio *Source*. Pfade laufen über here::here(): Projektwurzel = Ordner mit der Datei .here (oder .Rproj); Paket "here" nötig.
 # Liest:   data/ndvi/sahara-ndvi-augsep-MOD13A3-061-results.csv
 # Erzeugt: (nur Ausgabe auf dem Bildschirm)
 # Vorher auszuführen: nichts (läuft allein)
 # ------------------------------------------------------------------------------------
-for (f in c("data/ndvi/sahara-ndvi-augsep-MOD13A3-061-results.csv")) if (!file.exists(f)) stop("Datei fehlt: ", f, " -- ", switch(f, "data/ndvi/sahara-ndvi-augsep-MOD13A3-061-results.csv" = "NDVI-Datei aus dem privaten Repo (daten/) nach data/ndvi/ kopieren"))
-d <- read.csv("data/ndvi/sahara-ndvi-augsep-MOD13A3-061-results.csv", check.names = FALSE)
+for (f in c("data/ndvi/sahara-ndvi-augsep-MOD13A3-061-results.csv")) if (!file.exists(here::here("sahara", f))) stop("Datei fehlt: ", f, " -- ", switch(f, "data/ndvi/sahara-ndvi-augsep-MOD13A3-061-results.csv" = "NDVI-Datei aus dem privaten Repo (daten/) nach data/ndvi/ kopieren"))
+d <- read.csv(here::here("sahara", "data", "ndvi", "sahara-ndvi-augsep-MOD13A3-061-results.csv"), check.names = FALSE)
 d$ndvi <- d[["MOD13A3_061__1_km_monthly_NDVI"]]
 cat("expected rows 741*25*2 =", 741*25*2, " present", nrow(d), " fill values", sum(d$ndvi <= -0.2),
     " dates:", format(range(as.Date(d$Date))), "\n")

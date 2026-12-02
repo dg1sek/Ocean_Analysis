@@ -16,7 +16,7 @@ Pre-registered rules and dated amendments: `PREREG_sahara.md`; results: `RESULTS
 Notes: the NDVI order took about 6 hours in AppEEARS (a request for all 12 months and a quality layer was estimated at 18+ more hours and cancelled). NDVI fill value is -3000 (raw) and is dropped by the scripts. Earthdata credentials belong in `~/.netrc`, never in a script or in git.
 
 ## Reihenfolge der Skripte / order of the scripts (Stand 2026-12-02)
-Jedes Skript wird in einer **frischen R-Sitzung** im Ordner `sahara/` gestartet (`Rscript <Skript>`; in RStudio *Session → Restart R*, Arbeitsordner = `sahara/`). Übergaben laufen **nur über Dateien in `out/`**, nicht über das R-Environment. Im Kopf jedes Skripts steht, was es liest, erzeugt und was vorher laufen muss; fehlende Dateien führen zu einer Meldung statt zu einem unklaren Fehler.
+Jedes Skript lässt sich aus **jedem Ordner innerhalb des Projekts** starten (`Rscript <Ordner>/<Skript>`, oder in RStudio bei geöffnetem Projekt *Source*): alle Dateipfade laufen über `here::here()` (Paket `here`). Projektwurzel ist der Ordner mit der Datei `.here` (oder `*.Rproj`), also der oberste Ordner des Repos; Voraussetzung ist, dass die Ordnerstruktur des Repos erhalten bleibt (`harmonic_test/`, `sahara/`, … nebeneinander). Ein `setwd()` ist nicht nötig, und das R-Environment muss nicht geleert oder geschont werden: Kein Skript braucht Objekte aus dem Environment eines anderen; Übergaben laufen **nur über Dateien in `out/`**. Im Kopf jedes Skripts steht, was es liest, erzeugt und was vorher laufen muss; fehlende Dateien führen zu einer Meldung statt zu einem unklaren Fehler.
 
 | Skript | Liest | Vorher |
 |---|---|---|

@@ -1,18 +1,18 @@
 # 100_sahara.R -- see PREREG_sahara.md. Run: Rscript 100_sahara.R   (data: data/chirps_sahara.nc, GPCC path below)
 # ---- Reihenfolge und Dateien (Stand 2026-12-02) ----------------------------------------
-# Arbeitsordner: sahara/   Start: Rscript 100_sahara.R   (jedes Skript in einer frischen R-Sitzung; es hängt nicht vom R-Environment ab)
+# Start: Rscript sahara/100_sahara.R (Arbeitsordner egal, solange er innerhalb des Projekts liegt), oder in RStudio *Source*. Pfade laufen über here::here(): Projektwurzel = Ordner mit der Datei .here (oder .Rproj); Paket "here" nötig.
 # Liest:   data/chirps_sahara.nc; ../harmonic_test/data/regional_monthly_ersst.csv; GPCC-Datei (Umgebungsvariable GPCC_FILE, Standard data/gpcc_v2020_1x1.nc)
 # Erzeugt: out/q1_trend.csv; out/q2_sep2024.csv; out/q3_link.csv; out/q4a_gpcc_link.csv; out/sahara_fig.png
 # Vorher auszuführen: nichts (läuft allein)
 # ------------------------------------------------------------------------------------
-for (f in c("data/chirps_sahara.nc")) if (!file.exists(f)) stop("Datei fehlt: ", f, " -- ", switch(f, "data/chirps_sahara.nc" = "Datei aus dem privaten Repo (daten/chirps_sahara.nc) kopieren"))
+for (f in c("data/chirps_sahara.nc")) if (!file.exists(here::here("sahara", f))) stop("Datei fehlt: ", f, " -- ", switch(f, "data/chirps_sahara.nc" = "Datei aus dem privaten Repo (daten/chirps_sahara.nc) kopieren"))
 suppressMessages({
   library(ncdf4)
   library(terra)
     })
 set.seed(2026)
-GP <- Sys.getenv("GPCC_FILE", "data/gpcc_v2020_1x1.nc")   # GPCC v2020 1 deg, see README
-sst <- read.csv("../harmonic_test/data/regional_monthly_ersst.csv")
+GP <- Sys.getenv("GPCC_FILE", here::here("sahara", "data", "gpcc_v2020_1x1.nc"))   # GPCC v2020 1 deg, see README
+sst <- read.csv(here::here("harmonic_test", "data", "regional_monthly_ersst.csv"))
 jj_sst <- function(col, yrs) sapply(yrs, function(y) mean(sst[[col]][sst$year == y & sst$month %in% 6:9]))
 ar1 <- function(x) {
   x <- x - mean(x)
@@ -38,7 +38,7 @@ corr_ne <- function(x, y) {
   c(r = r, n_eff = ne, p = 2*pt(-abs(tt), ne - 2))
 }
 # ---------- CHIRPS
-nc <- nc_open("data/chirps_sahara.nc")
+nc <- nc_open(here::here("sahara", "data", "chirps_sahara.nc"))
 dn <- sapply(nc$var$precip$dim, function(d) d$name)
 cat("CHIRPS dims:", dn, "\n")
 P <- ncvar_get(nc, "precip")
@@ -81,7 +81,7 @@ q1 <- rbind(q1, data.frame(box = b, mean_1981_2010_mm = round(m0, 1),
     mean_2000_24 = round(mean(y[yrs >= 2000]), 1), supported = ci["lo"] > 0))
 }
 print(q1, row.names = FALSE)
-write.csv(q1, "out/q1_trend.csv", row.names = FALSE)
+write.csv(q1, here::here("sahara", "out", "q1_trend.csv"), row.names = FALSE)
 cat("\n=== Q2 Sep 2024 against the cell's mean annual total ===\n")
 ann <- sapply(1981:2023, function(y) {
   i <- which(yr == y)
@@ -113,7 +113,7 @@ q2f <- function(lo, la, lab) {
 }
 q2 <- rbind(q2f(c(-9, 8), c(27, 32), "Morocco/Algeria strip 27-32N 9W-8E"),
     q2f(c(-17, 40), c(18, 32), "Sahara strip 18-32N"))
-write.csv(q2, "out/q2_sep2024.csv", row.names = FALSE)
+write.csv(q2, here::here("sahara", "out", "q2_sep2024.csv"), row.names = FALSE)
 # ---------- Q3
 cat("\n=== Q3 link JJAS rain (CHIRPS) with JJAS SST 1981-2024 ===\n")
 S <- sapply(c("NATL_SUBTROP", "NATL_SUBPOLAR", "MED"), jj_sst, yrs = yrs)
@@ -129,7 +129,7 @@ q3 <- rbind(q3, data.frame(rain = b, sst = s, r_raw = round(a["r"], 2),
     r_first_diff = round(fd["r"], 2), p_fd = signif(fd["p"], 2)))
 }
 print(q3, row.names = FALSE)
-write.csv(q3, "out/q3_link.csv", row.names = FALSE)
+write.csv(q3, here::here("sahara", "out", "q3_link.csv"), row.names = FALSE)
 # ---------- Q4 GPCC
 cat("\n=== Q4 GPCC 1901-2019, JJAS, box 10-20N 17W-40E ===\n")
 g <- nc_open(GP)
@@ -164,7 +164,7 @@ for (s in colnames(Sg)) {
       p = signif(d["p"], 2)))
 }
 print(q4, row.names = FALSE)
-write.csv(q4, "out/q4a_gpcc_link.csv", row.names = FALSE)
+write.csv(q4, here::here("sahara", "out", "q4a_gpcc_link.csv"), row.names = FALSE)
 pgm <- function(x) {
   x <- x - mean(x)
   n <- length(x)
@@ -192,7 +192,7 @@ cat(sprintf("Q4c 20-yr running means Sahel rain vs NATL_SUBPOLAR SST 1901-2019: 
     cor(ra[ok], rb[ok]), sum(ok), floor(length(JG)/20)))
 cat(sprintf("   same with detrended running means: r = %.2f\n",
     cor(resid(lm(ra[ok] ~ yg[ok])), resid(lm(rb[ok] ~ yg[ok])))))
-png("out/sahara_fig.png", 2000, 1100, res = 200)
+png(here::here("sahara", "out", "sahara_fig.png"), 2000, 1100, res = 200)
 par(mfrow = c(2, 1), mar = c(3, 4, 2, 1))
 plot(yg, JG, type = "l", col = "grey60", xlab = "", ylab = "JJAS rain (mm)",
     main = "Sahel (10-20N) JJAS rain, GPCC, with 20-yr mean")

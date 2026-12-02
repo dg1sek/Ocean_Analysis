@@ -1,14 +1,14 @@
 # ---- Reihenfolge und Dateien (Stand 2026-12-02) ----------------------------------------
-# Arbeitsordner: harmonic_test/   Start: Rscript 99e_real_res59.R   (jedes Skript in einer frischen R-Sitzung; es hängt nicht vom R-Environment ab)
+# Start: Rscript harmonic_test/99e_real_res59.R (Arbeitsordner egal, solange er innerhalb des Projekts liegt), oder in RStudio *Source*. Pfade laufen über here::here(): Projektwurzel = Ordner mit der Datei .here (oder .Rproj); Paket "here" nötig.
 # Liest:   out/alf_chain.rds
 # Erzeugt: out/ssa_vs_ml_real_res59.csv
 # Vorher auszuführen: 99a_alf_chain.R
 # ------------------------------------------------------------------------------------
-for (f in c("out/alf_chain.rds")) if (!file.exists(f)) stop("Datei fehlt: ", f, " -- ", switch(f, "out/alf_chain.rds" = "zuerst 99a_alf_chain.R ausführen"))
+for (f in c("out/alf_chain.rds")) if (!file.exists(here::here("harmonic_test", f))) stop("Datei fehlt: ", f, " -- ", switch(f, "out/alf_chain.rds" = "zuerst 99a_alf_chain.R ausführen"))
 suppressMessages({
   library(Rssa)
     })
-ch <- readRDS("out/alf_chain.rds")
+ch <- readRDS(here::here("harmonic_test", "out", "alf_chain.rds"))
 t <- ch$t
 L <- ch$L
 esp <- function(s, g) {
@@ -36,4 +36,4 @@ out <- do.call(rbind, lapply(names(grp), function(g) data.frame(group = g, size 
     ML_on_component_yr = mlc(as.numeric(rc[[g]])))))
 out$diff_pct <- round(100*(out$ESPRIT_yr - out$ML_on_component_yr)/out$ML_on_component_yr, 0)
 print(out, row.names = FALSE)
-write.csv(out, "out/ssa_vs_ml_real_res59.csv", row.names = FALSE)
+write.csv(out, here::here("harmonic_test", "out", "ssa_vs_ml_real_res59.csv"), row.names = FALSE)
