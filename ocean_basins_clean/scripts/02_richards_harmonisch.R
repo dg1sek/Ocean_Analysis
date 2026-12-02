@@ -2,6 +2,7 @@
 # Aufgabe: Richards-Kurve (b aus logistischer Anpassung) + Harmonische an den SOLAR-TREND anpassen (nicht an die Anomalie selbst,
 # so wie in Alfs Skript: y_vec = trd.sol), Periode 70-85 Jahre in 0.1er-Schritten scannen, beste Periode nehmen, Residuum bilden.
 source("scripts/00_einstellungen.R")
+if (!file.exists("out/01_anomalie_solartrend.rds")) stop("Datei fehlt: out/01_anomalie_solartrend.rds -- zuerst scripts/01_anomalie_solartrend.R ausführen (Arbeitsordner = ocean_basins_clean/)")
 e01   <- readRDS("out/01_anomalie_solartrend.rds")
 reihe <- e01$reihe
 zeit  <- reihe$zeit_jahr

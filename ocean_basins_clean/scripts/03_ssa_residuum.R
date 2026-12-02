@@ -2,6 +2,7 @@
 # Aufgabe: SSA des Modellresiduums mit zwei Fensterlaengen (floor(N/3) wie im Original, und 600 Monate), Korrelationsmatrizen,
 # Rekonstruktion der Komponentenpaare, Perioden (ESPRIT). Jede Rekonstruktion benutzt das SSA-Objekt SEINER Fensterlaenge.
 source("scripts/00_einstellungen.R")
+if (!file.exists("out/02_richards_harmonisch.rds")) stop("Datei fehlt: out/02_richards_harmonisch.rds -- zuerst scripts/02_richards_harmonisch.R ausführen (Arbeitsordner = ocean_basins_clean/)")
 e02 <- readRDS("out/02_richards_harmonisch.rds")
 reihe <- e02$reihe
 res <- reihe$residuum_modell

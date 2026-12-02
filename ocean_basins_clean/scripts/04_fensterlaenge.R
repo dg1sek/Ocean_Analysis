@@ -1,5 +1,6 @@
 # 04_fensterlaenge.R -- PREREG_fenster.md. Eingang: out/02_*. Ausgang: out/04_fenster_*.csv. Rscript scripts/04_fensterlaenge.R
 source("scripts/00_einstellungen.R")
+if (!file.exists("out/02_richards_harmonisch.rds")) stop("Datei fehlt: out/02_richards_harmonisch.rds -- zuerst scripts/02_richards_harmonisch.R ausführen (Arbeitsordner = ocean_basins_clean/)")
 suppressMessages(library(parallel))
 set.seed(2026, kind = "L'Ecuyer-CMRG")
 res <- readRDS("out/02_richards_harmonisch.rds")$reihe$residuum_modell
