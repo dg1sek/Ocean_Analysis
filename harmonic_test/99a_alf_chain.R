@@ -1,44 +1,117 @@
 # 99a_alf_chain.R -- see PREREG_ssa_ml.md, part A. Run: Rscript 99a_alf_chain.R
-suppressMessages({library(Rssa); library(minpack.lm); library(splines); library(mgcv); library(MASS); library(zoo); library(itsmr)})
+# ---- Reihenfolge und Dateien (Stand 2026-12-02) ----------------------------------------
+# Arbeitsordner: harmonic_test/   Start: Rscript 99a_alf_chain.R   (jedes Skript in einer frischen R-Sitzung; es hängt nicht vom R-Environment ab)
+# Liest:   data/regional_monthly_ersst.csv; data/solar/SN_d_tot_V2.0.csv (SILSO, selbst laden, siehe README)
+# Erzeugt: out/alf_chain.rds; out/knots.rds; out/alf_chain_scan.csv
+# Vorher auszuführen: nichts (läuft allein), muss aber VOR 99b bis 99g laufen
+# ------------------------------------------------------------------------------------
+for (f in c("data/solar/SN_d_tot_V2.0.csv")) if (!file.exists(f)) stop("Datei fehlt: ", f, " -- ", switch(f, "data/solar/SN_d_tot_V2.0.csv" = "SILSO-Sonnenflecken von sidc.be/SILSO laden (Datei SN_d_tot_V2.0.csv)"))
+suppressMessages({
+  library(Rssa)
+  library(minpack.lm)
+  library(splines)
+  library(mgcv)
+  library(MASS)
+  library(zoo)
+  library(itsmr)
+    })
 set.seed(2026)
 # ---- A1 solar power as in Sun_power.R
-sn <- read.csv2("data/solar/SN_d_tot_V2.0.csv", header = FALSE, col.names = c("year","month","day","dec_date","SN","SN_err","N_obs","Nr_st"), dec = ".")
-sn$SN[sn$SN < 0] <- NA; sn$dt.mnth <- sn$year + (sn$month - 1)/12; sn$dec.yr <- sn$dt.mnth + sn$day/365.25
+sn <- read.csv2("data/solar/SN_d_tot_V2.0.csv", header = FALSE,
+    col.names = c("year","month","day","dec_date","SN","SN_err","N_obs","Nr_st"), dec = ".")
+sn$SN[sn$SN < 0] <- NA
+sn$dt.mnth <- sn$year + (sn$month - 1)/12
+sn$dec.yr <- sn$dt.mnth + sn$day/365.25
 d <- sn[!is.na(sn$SN) & sn$SN > 0, ]
 sp <- spline(x = d$dec.yr, y = d$SN, xout = seq(d$dec.yr[1], tail(d$dec.yr, 1), by = 1/365.24))
 SP <- data.frame(dec.yr = sp$x, SP.intpl = pmax(sp$y, 0))
 g <- mgcv::gam(SP.intpl ~ s(dec.yr, k = 60), data = SP, family = mgcv::negbin(1), scale = 1)
-SP$fit <- exp(predict(g)); SP$dt.mnth <- as.numeric(as.yearmon(SP$dec.yr))
+SP$fit <- exp(predict(g))
+SP$dt.mnth <- as.numeric(as.yearmon(SP$dec.yr))
 SPm <- aggregate(fit ~ dt.mnth, SP, mean)
-a <- 1365.66; b <- 0.0136; c2 <- -0.0000076
-SPm$TSI <- 1000*(a + b*SPm$fit + c2*SPm$fit^2)/a; SPm$SI <- SPm$TSI - mean(SPm$TSI)
-nodes <- which(diff(sign(diff(SPm$SI))) == 2) + 1; kn <- SPm$dt.mnth[nodes]
+a <- 1365.66
+b <- 0.0136
+c2 <- -0.0000076
+SPm$TSI <- 1000*(a + b*SPm$fit + c2*SPm$fit^2)/a
+SPm$SI <- SPm$TSI - mean(SPm$TSI)
+nodes <- which(diff(sign(diff(SPm$SI))) == 2) + 1
+kn <- SPm$dt.mnth[nodes]
 cat("solar minima (knots), n =", length(kn), ":", round(kn, 1), "\n")
+saveRDS(kn, "out/knots.rds")   # needed by 99g_resid_chain.R
 # ---- MED anomaly as in Medi_anomaly.R
-rg <- read.csv("data/regional_monthly_ersst.csv"); dt <- rg$year + (rg$month - 1)/12; Anom <- rg$MED
+rg <- read.csv("data/regional_monthly_ersst.csv")
+dt <- rg$year + (rg$month - 1)/12
+Anom <- rg$MED
 anom <- itsmr::Resid(Anom, c("season", 12, "season", 6))
 dfm <- data.frame(dt.mnth = dt, anomaly = anom)
-inb <- kn[kn > min(dt) & kn < max(dt)]; cat("knots inside 1850-2026:", length(inb), " outside dropped:", length(kn) - length(inb), "\n")
+inb <- kn[kn > min(dt) & kn < max(dt)]
+cat("knots inside 1850-2026:", length(inb), " outside dropped:", length(kn) - length(inb), "\n")
 fitb <- lm(anomaly ~ bs(dt.mnth, knots = kn, degree = 3), data = dfm)  # as in his script (all knots)
-trend.solar <- as.numeric(predict(fitb)); N <- length(trend.solar); L <- floor(N/3); cat("N =", N, " L =", L, "\n")
+trend.solar <- as.numeric(predict(fitb))
+N <- length(trend.solar)
+L <- floor(N/3)
+cat("N =", N, " L =", L, "\n")
 # ---- A2 logistic, Richards with B fixed, scan
-t_vec <- dt; ctl <- nls.lm.control(maxiter = 500)
-fit_log <- function(t, y) nlsLM(y ~ A + (K - A)/(1 + exp(-B*(t - t0))), data.frame(t = t, y = y), start = list(A = min(y), K = max(y) + .5, B = .1, t0 = median(t)), control = ctl)
-fit_rf <- function(t, y, bf, il) nlsLM(y ~ A + (K - A)/(1 + nu*exp(-bf*(t - t0)))^(1/nu), data.frame(t = t, y = y), start = list(A = il[["A"]], K = il[["K"]], nu = 1, t0 = il[["t0"]]), lower = c(A = -3, K = .2, nu = .05, t0 = min(t)), upper = c(A = 1, K = 8, nu = 10, t0 = max(t) + 50), control = ctl)
-fit_rh <- function(t, y, bf, ir, p) { w <- 2*pi/p; nlsLM(y ~ A + (K - A)/(1 + nu*exp(-bf*(t - t0)))^(1/nu) + alpha*cw + beta*sw, data.frame(t = t, y = y, cw = cos(w*t), sw = sin(w*t)), start = list(A = ir[["A"]], K = ir[["K"]], nu = ir[["nu"]], t0 = ir[["t0"]], alpha = .02, beta = .02), lower = c(A = -3, K = .2, nu = .05, t0 = min(t), alpha = -2, beta = -2), upper = c(A = 1, K = 8, nu = 10, t0 = max(t) + 50, alpha = 2, beta = 2), control = nls.lm.control(maxiter = 500, ftol = 1e-8, ptol = 1e-8)) }
-ml <- fit_log(t_vec, trend.solar); pl <- coef(ml); bfix <- pl[["B"]]; cat("logistic on trend.solar: "); print(round(pl, 3))
-mr <- fit_rf(t_vec, trend.solar, bfix, pl); pr <- coef(mr); cat("Richards (B fixed): "); print(round(pr, 3))
+t_vec <- dt
+ctl <- nls.lm.control(maxiter = 500)
+fit_log <- function(t, y) nlsLM(y ~ A + (K - A)/(1 + exp(-B*(t - t0))), data.frame(t = t, y = y),
+    start = list(A = min(y), K = max(y) + .5, B = .1, t0 = median(t)), control = ctl)
+fit_rf <- function(t, y, bf, il) nlsLM(y ~ A + (K - A)/(1 + nu*exp(-bf*(t - t0)))^(1/nu),
+    data.frame(t = t, y = y), start = list(A = il[["A"]], K = il[["K"]],
+nu = 1, t0 = il[["t0"]]),
+lower = c(A = -3, K = .2, nu = .05, t0 = min(t)),
+upper = c(A = 1, K = 8, nu = 10, t0 = max(t) + 50), control = ctl)
+fit_rh <- function(t, y, bf, ir, p) {
+  w <- 2*pi/p
+  nlsLM(y ~ A + (K - A)/(1 + nu*exp(-bf*(t - t0)))^(1/nu) + alpha*cw + beta*sw,
+      data.frame(t = t, y = y, cw = cos(w*t), sw = sin(w*t)), start = list(A = ir[["A"]], K = ir[["K"]],
+  nu = ir[["nu"]],
+t0 = ir[["t0"]],
+alpha = .02, beta = .02),
+lower = c(A = -3, K = .2, nu = .05, t0 = min(t), alpha = -2, beta = -2),
+upper = c(A = 1, K = 8, nu = 10, t0 = max(t) + 50, alpha = 2, beta = 2),
+control = nls.lm.control(maxiter = 500, ftol = 1e-8, ptol = 1e-8))
+}
+ml <- fit_log(t_vec, trend.solar)
+pl <- coef(ml)
+bfix <- pl[["B"]]
+cat("logistic on trend.solar: ")
+print(round(pl, 3))
+mr <- fit_rf(t_vec, trend.solar, bfix, pl)
+pr <- coef(mr)
+cat("Richards (B fixed): ")
+print(round(pr, 3))
 p_grid <- seq(70, 85, by = .1)
-sc <- do.call(rbind, lapply(p_grid, function(p) { m <- tryCatch(fit_rh(t_vec, trend.solar, bfix, pr, p), error = function(e) NULL); data.frame(period = p, rss = if (is.null(m)) NA else sum(resid(m)^2)) }))
-rss.min <- which.min(sc$rss); cat("which.min(rss) =", rss.min, " -> p_grid[idx] =", p_grid[rss.min], "\n"); write.csv(sc, "out/alf_chain_scan.csv", row.names = FALSE)
+sc <- do.call(rbind, lapply(p_grid,
+    function(p) {
+  m <- tryCatch(fit_rh(t_vec, trend.solar, bfix, pr, p), error = function(e) NULL)
+  data.frame(period = p, rss = if (is.null(m)) NA else sum(resid(m)^2))
+    }))
+rss.min <- which.min(sc$rss)
+cat("which.min(rss) =", rss.min, " -> p_grid[idx] =", p_grid[rss.min], "\n")
+write.csv(sc, "out/alf_chain_scan.csv", row.names = FALSE)
 m59 <- fit_rh(t_vec, trend.solar, bfix, pr, rss.min)     # what his script does: p_val = rss.min (index!)
 m758 <- fit_rh(t_vec, trend.solar, bfix, pr, p_grid[rss.min])
-cat(sprintf("RSS with period = index (%d yr): %.4f   RSS with period = %.1f yr: %.4f\n", rss.min, sum(resid(m59)^2), p_grid[rss.min], sum(resid(m758)^2)))
-cat("coef (period=index): "); print(round(coef(m59), 3)); cat("coef (period=75.8): "); print(round(coef(m758), 3))
-saveRDS(list(t = t_vec, trend.solar = trend.solar, anomaly = anom, res59 = resid(m59), res758 = resid(m758), L = L, p_idx = rss.min, p_best = p_grid[rss.min]), "out/alf_chain.rds")
+cat(sprintf("RSS with period = index (%d yr): %.4f   RSS with period = %.1f yr: %.4f\n", rss.min,
+    sum(resid(m59)^2), p_grid[rss.min], sum(resid(m758)^2)))
+cat("coef (period=index): ")
+print(round(coef(m59), 3))
+cat("coef (period=75.8): ")
+print(round(coef(m758), 3))
+saveRDS(list(t = t_vec, trend.solar = trend.solar, anomaly = anom, res59 = resid(m59),
+    res758 = resid(m758), L = L, p_idx = rss.min, p_best = p_grid[rss.min]),
+    "out/alf_chain.rds")
 # ---- A3 parestimate
 s.trd <- ssa(trend.solar, L = L)
 grp <- list(Trend.rsd = 1:2, Har.rsd2 = 3:7, Har.rsd3 = 4:6, Har.rsd4 = 8:9)
-pe <- function(s, lab) { p <- parestimate(s, groups = grp, method = "esprit"); cat("\nparestimate on", lab, "(months | years)\n"); print(sapply(p, function(x) paste(round(x$periods, 1), collapse = " / "))); print(sapply(p, function(x) paste(round(x$periods/12, 1), collapse = " / "))) }
+pe <- function(s, lab) {
+  p <- parestimate(s, groups = grp, method = "esprit")
+  cat("\nparestimate on", lab, "(months | years)\n")
+  print(sapply(p, function(x) paste(round(x$periods, 1), collapse = " / ")))
+  print(sapply(p, function(x) paste(round(x$periods/12, 1), collapse = " / ")))
+}
 pe(s.trd, "s.trd = SSA of trend.solar (what his residual script actually calls)")
-for (nm in c("res59", "res758")) { r <- if (nm == "res59") resid(m59) else resid(m758); pe(ssa(r, L = L), paste("SSA of residuals", nm)) }
+for (nm in c("res59", "res758")) {
+  r <- if (nm == "res59") resid(m59) else resid(m758)
+  pe(ssa(r, L = L), paste("SSA of residuals", nm))
+}

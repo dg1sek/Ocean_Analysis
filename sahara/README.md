@@ -21,3 +21,19 @@ Vegetation season (green-up, senescence, length) from all 12 months of NDVI, 200
 
 ## Addition 2026-12 (Q10): dense NDVI grid for the September 2024 block
 `108_block2024.R`, rules in `PREREG_sahara.md` (Addition 5), results in `RESULTS_sahara.md` (section Q10), logs `out/q10_log.txt`, `out/q10c_control_years.csv`. Input: AppEEARS point samples, 0.25 deg grid, 22-28N, 12-5W, Aug-Dec 2001-2025, saved as `data/ndvi/sahara-ndvi-block2024-MOD13A3-061-results.csv` (same terms as the other NDVI files; not in this repository).
+## Reihenfolge der Skripte / order of the scripts (Stand 2026-12-02)
+Jedes Skript wird in einer **frischen R-Sitzung** im Ordner `sahara/` gestartet (`Rscript <Skript>`; in RStudio *Session → Restart R*, Arbeitsordner = `sahara/`). Übergaben laufen **nur über Dateien in `out/`**, nicht über das R-Environment. Im Kopf jedes Skripts steht, was es liest, erzeugt und was vorher laufen muss; fehlende Dateien führen zu einer Meldung statt zu einem unklaren Fehler.
+
+| Skript | Liest | Vorher |
+|---|---|---|
+| `100_sahara.R` | `data/chirps_sahara.nc`, ERSST-CSV, GPCC | nichts |
+| `101_sahara_alf.R` | ERSST-CSV, SILSO, GPCC | nichts |
+| **`102_vegetation.R`** | `data/chirps_sahara.nc`, NDVI Aug/Sep | nichts, erzeugt `out/q5_series.csv` |
+| `103_ndvi_checks.R` | NDVI Aug/Sep | nichts |
+| **`104_season_rain.R`** | `data/daily/chirps_d_YYYY.nc` | nichts, erzeugt `out/q7_season_box.csv` |
+| `105_ndvi_octnov.R` | `out/q5_series.csv` | **102** |
+| `106_vegseason.R` | `out/q7_season_box.csv`, NDVI | **104** |
+| `107_sahel_oscillation.R` | GPCC | nichts, erzeugt `out/q9_results.rds` (wird von `longrecord/111` gebraucht) |
+| `108_block2024.R` | `data/chirps_sahara.nc`, NDVI Block 2024 | nichts |
+
+**GPCC-Datei:** `100`, `101`, `107` lasen früher einen festen Pfad auf dem Rechner des Autors. Jetzt gilt `Sys.getenv("GPCC_FILE", "data/gpcc_v2020_1x1.nc")`: Datei dorthin legen oder `GPCC_FILE=/Pfad/zur/Datei` setzen.

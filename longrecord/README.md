@@ -10,3 +10,6 @@ Rules before computing: `PREREG_*.md`. Results: `RESULTS_*.md`. Logs: `out/*_log
 
 Data in `data/` (small, public NOAA files): `amo-gray2004.txt` (NOAA NCEI paleoclimatology, Gray et al. 2004, GRL 31, L12205), `amon.us.data` and `amon.us.long.data` (NOAA PSL AMO index). The `.rds` result objects are not included; the scripts recreate them.
 Sunspot data (SILSO) are NOT included; see `harmonic_test/README.md`.
+
+## Reihenfolge / order (Stand 2026-12-02)
+Jedes Skript in einer frischen R-Sitzung im Ordner `longrecord/` starten. `110_gray_amo.R` und `112_hindcast.R` laufen allein. **`111_multichannel.R` braucht `../sahara/out/q9_results.rds`**, also vorher `sahara/107_sahel_oscillation.R` ausführen (GPCC-Datei nötig, siehe `sahara/README.md`). Die ERSST-Datei wird aus `../harmonic_test/data/` gelesen (früher stand hier ein Pfad `../regional/out/`, den es im Fork nicht gibt).

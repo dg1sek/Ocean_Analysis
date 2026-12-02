@@ -1,0 +1,31 @@
+=== Q9a blocked CV (6 blocks) ===
+M1_linear  M2_sinus   M3_step M4_broken 
+     48.9      46.5      44.8      59.9 
+CV-RMSE M2 46.5 vs best other 44.8 -> ratio 1.037
+Q9a verdict: not distinguishable 
+
+=== Q9b forward out-of-sample ===
+ train_to     model  rmse skill_vs_mean
+     1960 M1_linear 101.9         -1.89
+     1960  M2_sinus 114.5         -2.65
+     1960   M3_step 134.7         -4.04
+     1960 M4_broken 154.8         -5.67
+     1980 M1_linear  55.6          0.11
+     1980  M2_sinus  82.2         -0.96
+     1980   M3_step  43.3          0.46
+     1980 M4_broken 134.8         -4.26
+Q9b verdict (M2 skill > 0 and best in both splits): FALSE 
+
+=== Q9c look-elsewhere, max AIC gain of sinus (P 60-100, step 2.5) ===
+data max gain 32.2 
+GPH estimate d = 0.38 (0 = no memory, 0.5 = non-stationary limit)
+    ARFIMA   step_AR1 broken_AR1 
+     0.089      0.253      0.009 
+Q9c verdict (p < 0.05 against all three): FALSE 
+
+=== Q9d period uncertainty ===
+best P 75 yr (gain 32.2); profile 95% interval: 67 - 93 yr
+block bootstrap (10-yr blocks) period within 60-100: median 75, 2.5% 64, 97.5% 100; share at the 60 or 100 boundary: 4 %
+Q9d verdict (both intervals inside 65-90): FALSE 
+
+Overall (Addition 4 decision rule): fails among Q9a, Q9b, Q9c = 3 -> not distinguishable from a regime change
