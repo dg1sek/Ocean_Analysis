@@ -1,0 +1,20 @@
+M = 1000 surrogates per series
+NINO34         AR(19) n=1882 | O1 R_T 6.70 p 0.019 | C1 R 0.46 p 0.917 | C2 R 1.28 p 0.492 | O2 max|r| 0.21 lag +24 mo p 0.811 halves +0.18/+0.26
+WPWP           AR( 4) n=1882 | O1 R_T 1.11 p 0.597 | C1 R 0.43 p 0.929 | C2 R 1.12 p 0.606 | O2 max|r| 0.71 lag +18 mo p 0.027 halves -0.59/-0.76
+SCS            AR(16) n=1882 | O1 R_T 1.05 p 0.613 | C1 R 1.64 p 0.488 | C2 R 1.21 p 0.532 | O2 max|r| 0.40 lag -1 mo p 0.450 halves -0.53/-0.32
+SWPAC          AR( 7) n=1882 | O1 R_T 2.34 p 0.252 | C1 R 0.28 p 0.979 | C2 R 0.29 p 0.942 | O2 max|r| 0.77 lag +24 mo p 0.017 halves -0.71/-0.82
+TIND           AR(19) n=1882 | O1 R_T 2.31 p 0.234 | C1 R 2.20 p 0.352 | C2 R 1.10 p 0.573 | O2 max|r| 0.18 lag +5 mo p 0.828 halves +0.03/-0.33
+MED            AR(24) n=1882 | O1 R_T 1.79 p 0.371 | C1 R 0.32 p 0.965 | C2 R 0.85 p 0.691 | O2 max|r| 0.53 lag -19 mo p 0.231 halves +0.43/+0.64
+GOM            AR(20) n=1882 | O1 R_T 0.99 p 0.627 | C1 R 0.47 p 0.936 | C2 R 1.41 p 0.496 | O2 max|r| 0.59 lag +16 mo p 0.122 halves -0.68/-0.63
+NWPAC          AR(12) n=1882 | O1 R_T 1.00 p 0.651 | C1 R 1.07 p 0.699 | C2 R 0.52 p 0.863 | O2 max|r| 0.20 lag +0 mo p 0.819 halves +0.02/-0.48
+NPAC           AR(16) n=1882 | O1 R_T 9.45 p 0.004 | C1 R 0.69 p 0.838 | C2 R 1.38 p 0.498 | O2 max|r| 0.30 lag +18 mo p 0.639 halves -0.61/-0.16
+NATL_SUBPOLAR  AR(23) n=1882 | O1 R_T 0.63 p 0.793 | C1 R 1.18 p 0.623 | C2 R 0.35 p 0.917 | O2 max|r| 0.38 lag -6 mo p 0.472 halves +0.72/+0.16
+NATL_SUBTROP   AR(12) n=1882 | O1 R_T 3.26 p 0.129 | C1 R 0.51 p 0.894 | C2 R 1.89 p 0.367 | O2 max|r| 0.39 lag -6 mo p 0.429 halves -0.33/-0.50
+REDSEA         AR(11) n=1882 | O1 R_T 2.72 p 0.203 | C1 R 1.97 p 0.393 | C2 R 0.30 p 0.945 | O2 max|r| 0.67 lag -15 mo p 0.059 halves +0.41/+0.79
+GLOBAL         AR(23) n=1882 | O1 R_T 1.35 p 0.472 | C1 R 1.17 p 0.647 | C2 R 2.01 p 0.287 | O2 max|r| 0.38 lag -20 mo p 0.468 halves +0.10/+0.57
+
+=== Summary (k of 13 with p < 0.05) ===
+O1 line: T 2, C1 0, C2 0  | Holm-adjusted p_T min 0.052
+O2 link with sun (p<0.05 and stable): 2 | Holm-adjusted min p 0.221 | unadjusted p<0.05 (any stability): 2
+
+DECISION: ocean line at 5.4-5.7 yr: no evidence; ocean linked to the sun at 5.4-5.7 yr: no evidence
