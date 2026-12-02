@@ -1,0 +1,12 @@
+"groesse","original","aufgeraeumt","max_abweichung"
+"Anomalie (max Abw.)",NA,NA,0
+"Solartrend (max Abw.)",NA,NA,0
+"beste Periode (Jahre)",75.8,75.8,0
+"RSS Richards+Harmonische",17.3511233744944,17.3511233744944,0
+"Residuum (max Abw.)",NA,NA,0
+"Periode haupt (Monate), Fenster N/3",305.826177620979,305.826177620978,4.54747350886464e-13
+"Periode zweit (Monate), Fenster N/3",335.400067612197,335.400067612198,8.5265128291212e-13
+"Komponenten 1:4 Original (aus N/3-Objekt) vs. aufgeraeumt aus N/3-Objekt",NA,NA,2.58681964737661e-14
+"Komponenten 1:4 Original vs. aufgeraeumt aus L=600-Objekt",NA,NA,0.0273772808158297
+"Paare 'third' (10:11) Original vs. aus N/3-Objekt neu gerechnet",NA,NA,1.73194791841524e-14
+"Paare 'third' (10:11) Original vs. aufgeraeumt aus L=600-Objekt",NA,NA,0.0606175939095751
