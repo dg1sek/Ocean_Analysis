@@ -14,3 +14,18 @@ Pre-registered rules and dated amendments: `PREREG_sahara.md`; results: `RESULTS
 | SILSO sunspot numbers (for `101_sahara_alf.R`) | https://www.sidc.be/SILSO/datafiles, `SN_d_tot_V2.0.csv` | CC BY-NC 4.0 (SILSO/Royal Observatory of Belgium): not redistributed here |
 
 Notes: the NDVI order took about 6 hours in AppEEARS (a request for all 12 months and a quality layer was estimated at 18+ more hours and cancelled). NDVI fill value is -3000 (raw) and is dropped by the scripts. Earthdata credentials belong in `~/.netrc`, never in a script or in git.
+
+## Reihenfolge der Skripte / order of the scripts (Stand 2026-12-02)
+Jedes Skript wird in einer **frischen R-Sitzung** im Ordner `sahara/` gestartet (`Rscript <Skript>`; in RStudio *Session → Restart R*, Arbeitsordner = `sahara/`). Übergaben laufen **nur über Dateien in `out/`**, nicht über das R-Environment. Im Kopf jedes Skripts steht, was es liest, erzeugt und was vorher laufen muss; fehlende Dateien führen zu einer Meldung statt zu einem unklaren Fehler.
+
+| Skript | Liest | Vorher |
+|---|---|---|
+| `100_sahara.R` | `data/chirps_sahara.nc`, ERSST-CSV, GPCC | nichts |
+| `101_sahara_alf.R` | ERSST-CSV, SILSO, GPCC | nichts |
+| **`102_vegetation.R`** | `data/chirps_sahara.nc`, NDVI Aug/Sep | nichts, erzeugt `out/q5_series.csv` |
+| `103_ndvi_checks.R` | NDVI Aug/Sep | nichts |
+| **`104_season_rain.R`** | `data/daily/chirps_d_YYYY.nc` | nichts, erzeugt `out/q7_season_box.csv` |
+| `105_ndvi_octnov.R` | `out/q5_series.csv` | **102** |
+| `106_vegseason.R` | `out/q7_season_box.csv`, NDVI | **104** |
+
+**GPCC-Datei:** `100` und `101` lasen früher einen festen Pfad auf dem Rechner des Autors. Jetzt gilt `Sys.getenv("GPCC_FILE", "data/gpcc_v2020_1x1.nc")`: Datei dorthin legen oder `GPCC_FILE=/Pfad/zur/Datei` setzen.

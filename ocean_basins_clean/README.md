@@ -38,3 +38,17 @@ Alfs Version rechnet das Regionalmittel aus dem Raster-Stapel `Ocean_data_update
 `tests/vergleich_original.R` führt Alfs unveränderte Skripte aus (nur das Einlesen der Daten ist ersetzt) und vergleicht Zahl für Zahl (`out/04_vergleich.csv`):
 Anomalie, Solartrend, beste Periode (75,8 Jahre), RSS (17,351), Residuum und ESPRIT-Perioden stimmen auf mindestens 1e-12 überein.
 Eine Abweichung ist gewollt und im Detail in `AUFFAELLIGKEITEN.md` (Punkt 2) beschrieben.
+
+## Reihenfolge und Arbeitsweise (Stand 2026-12-02)
+**Reihenfolge:** `01` → `02` → `03` und `02` → `04`. Jeder Schritt liest nur die `.rds`-Datei des vorigen Schritts aus `out/`; ein Schritt hängt **nicht** vom R-Environment ab. Fehlt die Datei des vorigen Schritts, bricht das Skript mit einem Hinweis ab (zum Beispiel "zuerst 02_richards_harmonisch.R ausführen").
+
+| Skript | Liest | Erzeugt | Vorher |
+|---|---|---|---|
+| `01_anomalie_solartrend.R` | `data/regional_monthly_ersst.csv`, `data/solar/SN_d_tot_V2.0.csv` (SILSO) | `out/01_anomalie_solartrend.rds` (ca. 3 Minuten, GAM der Sonnenflecken) | nichts |
+| `02_richards_harmonisch.R` | `out/01_anomalie_solartrend.rds` | `out/02_richards_harmonisch.rds`, `out/02_scan_perioden.csv`, `abb/02_*.png` | 01 |
+| `03_ssa_residuum.R` | `out/02_richards_harmonisch.rds` | `out/03_ssa_residuum.rds`, `abb/03_*.png` | 02 |
+| `04_fensterlaenge.R` | `out/02_richards_harmonisch.rds` | `out/04_fenster_ergebnis.csv` | 02 |
+
+**In RStudio:** Arbeitsordner auf diesen Ordner setzen (`setwd()` oder *Session → Set Working Directory*), dann *Session → Restart R* und das Skript mit *Source* ausführen. Du musst das Environment nicht aufheben oder leeren; jedes Skript legt sich seine Objekte selbst an. `source("scripts/00_einstellungen.R")` am Anfang jedes Skripts lädt Pakete und Funktionen.
+
+**Lesbarkeit:** Alle Skripte wurden am 2026-12-02 neu formatiert: eine Anweisung pro Zeile (keine Strichpunkte mehr), eingerückte Blöcke, lange Aufrufe umbrochen. Die Formatierung wurde maschinell geprüft: Der Syntaxbaum jedes Skripts ist **identisch** mit dem vorherigen (kein Zeichen der Rechnung hat sich geändert), und die Ergebnisse eines frischen Laufs stimmen mit den bisherigen Dateien überein.
