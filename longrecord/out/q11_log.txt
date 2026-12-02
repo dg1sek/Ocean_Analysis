@@ -1,0 +1,23 @@
+R1 Gray SSTA: N = 424  mean 0 sd 1 
+
+=== Q11a === max AIC gain in 60-100 yr: 84.1 at P = 94 yr (all 50-150: max 84.1 at 94)
+AR(1) phi 0.72, AR(2) 0.55/0.23, GPH d 0.20 (used 0.20)
+   AR1    AR2 ARFIMA 
+0.0030 0.0405 0.0000 
+Q11a verdict (p < 0.05 against all three): TRUE 
+
+=== Q11b period uncertainty ===
+best P (50-150) 94 yr; profile 95% interval 93 - 96 yr; 75.8 inside: FALSE
+block bootstrap (10-yr blocks) period in 60-100: median 94, 95% 89 - 100, share at boundary 3 %; 75.8 inside: FALSE
+consistent with 75.8: FALSE ; period determined (both inside 65-90): FALSE 
+
+=== Q11c stability and out-of-sample ===
+half 1 (1567-1778): P = 52, gain 33.4;  half 2 (1779-1990): P = 79, gain 108.2; period difference 41 %
+out-of-sample skill (1 - MSE/MSE of training mean): fit 1567-1778 -> predict 1779-1990: -0.38; fit 1779-1990 -> predict 1567-1778: -4.19
+amplitude half 1: 0.58 sd, half 2 (at half-1 period): 0.38 sd; phase difference at common time axis: 35 degrees
+Q11c(i) halves agree (period within 15 %, phase within 90 deg): FALSE ; stable and predictive in both directions: FALSE 
+
+=== Q11d overlap with instrumental AMO (descriptive) ===
+overlap 1856-1990: r(annual) = 0.57; r(10-yr smoothed) = 0.78 (calibration period, therefore a sanity check, not a test); instrumental AMO years 1856-2023
+
+Overall (decision rule): Q11a TRUE, Q11b consistent with 75.8 FALSE, Q11c FALSE -> present but not stable / not specific to 75.8

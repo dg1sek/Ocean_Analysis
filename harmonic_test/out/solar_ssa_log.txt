@@ -1,0 +1,52 @@
+series 1818.00-2026.75, N = 2506 (Alf: 2507), L = 835 (Alf: 835)
+
+=== S1 reproduction (SI, Alf's groups) ===
+
+[SI] eigenvalue shares %, components 1-14: 32.48 31.3 5.92 5.55 4.4 3.89 1.85 1.76 1.34 1.31 1.05 1.03 0.86 0.84
+[SI] ESPRIT periods (months) per group: g12 129.5; g14 128; g56 1126.1; g78 106.9; g710 100.7; g1112 64.9
+w-correlation of component 11 with 12: 1 ; with 9,10,13,14: 0.01 0.03 0.02 0 
+period ratio group 11:12 / group 1:2 is computed below
+[1]  129.5  128.0 1126.1  106.9  100.7   64.9
+S1: group 11:12 period 64.9 months (Alf 65); reproduced within 65 +- 7: TRUE; ratio to group 1:2 (129.5) = 0.501
+
+=== S2 linear control: SSA of the monthly sunspot fit (no quadratic term) ===
+
+[fit] eigenvalue shares %, components 1-14: 63.8 11.71 11.32 2.19 2.05 1.65 0.73 0.71 0.61 0.51 0.51 0.48 0.44 0.36
+[fit] ESPRIT periods (months) per group: g12 Inf; g14 129.4; g56 235.6; g78 113; g710 103.5; g1112 118.2
+[1]   Inf 129.4 235.6 113.0 103.5 118.2
+quadratic/linear term at the largest monthly sunspot value (349): -0.195
+fit: pairs k,k+1 ESPRIT periods (months):
+  g3_4   g4_5   g5_6   g6_7   g7_8   g8_9  g9_10 g10_11 g11_12 g12_13 g13_14 
+   Inf  148.5  235.6 9778.7  113.0  344.0  465.6   79.2  118.2  146.3 3098.7 
+g14_15 g15_16 g16_17 
+ 292.0  716.7  474.7 
+pairs within 10 % of the SI 11:12 period: none 
+
+=== S3 periodogram of the monthly sunspot fit ===
+ period_yr power_rel
+     10.84     1.000
+     12.25     0.096
+      8.01     0.046
+      5.18     0.035
+     22.20     0.028
+      5.39     0.023
+      5.75     0.016
+     18.08     0.014
+main peak 10.84 yr; peaks within 5 % of P1/2 = 5.42: 5.18,5.39; of P1/3 = 3.61: 
+
+=== S4 synthetic strictly periodic template (average Schwabe cycle shape, period 10.8 yr = 129.5 months) ===
+cycles averaged: 18 ; minima spacing (months) mean 130.4 
+
+[synthetic] eigenvalue shares %, components 1-14: 47.66 46.46 2.88 2.84 0.08 0.08 0.01 0 0 0 0 0 0 0
+[synthetic] ESPRIT periods (months) per group: g3_4 64.8; g4_5 Inf; g5_6 43.2; g6_7 Inf; g7_8 Inf; g8_9 32.4; g9_10 Inf; g10_11 25.9; g11_12 Inf; g12_13 21.2; g13_14 Inf; g14_15 18.8; g15_16 Inf; g16_17 16.2
+synthetic: pairs k,k+1 ESPRIT periods (months):
+  g3_4   g4_5   g5_6   g6_7   g7_8   g8_9  g9_10 g10_11 g11_12 g12_13 g13_14 
+  64.8    Inf   43.2    Inf    Inf   32.4    Inf   25.9    Inf   21.2    Inf 
+g14_15 g15_16 g16_17 
+  18.8    Inf   16.2 
+pairs within 10 % of P/2 = 64.8 months: g3_4
+
+=== S5 code check ===
+mean(128, 147) = 128 ; mean(c(128, 147)) = 137.5 ; mean(100, 127) = 100 ; mean(c(100, 127)) = 113.5 
+
+DECISION: S1 reproduced TRUE; ratio 0.501 within 0.5 +- 0.05: TRUE; S2 (component in sunspot fit within 10 %): FALSE; S4 (pair near P/2 in the synthetic template): TRUE -> harmonic of the Schwabe waveform, not an independent oscillation

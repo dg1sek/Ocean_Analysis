@@ -1,0 +1,50 @@
+
+==================== window 1901-2019, linear detrending ====================
+R4 at 75.8 = 0.99, G at 75.8 = 0.99;  max R4 = 0.99 at P = 100 yr (G there 0.99); mean R4 over 60-100 = 0.99
+VAR(1) null: p(max R4 over 60-100) = 0.390 (null median 0.99, 95% 1.00); p(R4 at 75.8) = 0.280 (null median 0.96)
+P = 75.8: SST phases (deg, 0 = max at the window centre) MED 84, GOM 67, NATL_SUBPOLAR 94, NATL_SUBTROP 86; amplitudes/sd 0.71, 0.7, 0.94, 0.76
+   Sahel_rain: phase 61 deg, difference to SST mean -21 deg, amplitude/sd 0.70
+   AMO_PSL: phase 81 deg, difference to SST mean -2 deg, amplitude/sd 0.96
+   control WPWP: difference to SST mean 47 deg, amplitude/sd 0.28
+   control NPAC: difference to SST mean -34 deg, amplitude/sd 0.53
+   control NINO34: difference to SST mean 149 deg, amplitude/sd 0.11
+P = 100.0: SST phases (deg, 0 = max at the window centre) MED 99, GOM 79, NATL_SUBPOLAR 96, NATL_SUBTROP 91; amplitudes/sd 0.88, 0.83, 1.03, 0.91
+   Sahel_rain: phase 72 deg, difference to SST mean -19 deg, amplitude/sd 0.76
+   AMO_PSL: phase 87 deg, difference to SST mean -4 deg, amplitude/sd 0.99
+   control WPWP: difference to SST mean 53 deg, amplitude/sd 0.39
+   control NPAC: difference to SST mean -21 deg, amplitude/sd 0.54
+   control NINO34: difference to SST mean 126 deg, amplitude/sd 0.17
+
+==================== window 1901-2019, quadratic detrending ====================
+R4 at 75.8 = 0.98, G at 75.8 = 0.98;  max R4 = 0.99 at P = 65 yr (G there 0.99); mean R4 over 60-100 = 0.98
+VAR(1) null: p(max R4 over 60-100) = 0.375 (null median 0.98, 95% 1.00); p(R4 at 75.8) = 0.296 (null median 0.96)
+P = 75.8: SST phases (deg, 0 = max at the window centre) MED 68, GOM 63, NATL_SUBPOLAR 91, NATL_SUBTROP 79; amplitudes/sd 0.76, 0.72, 0.94, 0.78
+   Sahel_rain: phase 61 deg, difference to SST mean -14 deg, amplitude/sd 0.70
+   AMO_PSL: phase 77 deg, difference to SST mean 2 deg, amplitude/sd 0.97
+   control WPWP: difference to SST mean 7 deg, amplitude/sd 0.22
+   control NPAC: difference to SST mean -31 deg, amplitude/sd 0.56
+   control NINO34: difference to SST mean -142 deg, amplitude/sd 0.10
+P = 65.0: SST phases (deg, 0 = max at the window centre) MED 70, GOM 67, NATL_SUBPOLAR 89, NATL_SUBTROP 84; amplitudes/sd 0.7, 0.63, 0.97, 0.74
+   Sahel_rain: phase 62 deg, difference to SST mean -16 deg, amplitude/sd 0.68
+   AMO_PSL: phase 80 deg, difference to SST mean 3 deg, amplitude/sd 1.07
+   control WPWP: difference to SST mean 10 deg, amplitude/sd 0.24
+   control NPAC: difference to SST mean -38 deg, amplitude/sd 0.53
+   control NINO34: difference to SST mean -163 deg, amplitude/sd 0.08
+
+==================== window 1950-2019, linear detrending ====================
+R4 at 75.8 = 0.93, G at 75.8 = 0.93;  max R4 = 0.96 at P = 60 yr (G there 0.96); mean R4 over 60-100 = 0.92
+VAR(1) null: p(max R4 over 60-100) = 0.442 (null median 0.95, 95% 1.00); p(R4 at 75.8) = 0.479 (null median 0.93)
+P = 75.8: SST phases (deg, 0 = max at the window centre) MED 174, GOM 158, NATL_SUBPOLAR -144, NATL_SUBTROP -170; amplitudes/sd 0.96, 0.88, 1.09, 0.82
+   Sahel_rain: phase -158 deg, difference to SST mean 17 deg, amplitude/sd 0.93
+   AMO_PSL: phase -140 deg, difference to SST mean 36 deg, amplitude/sd 1.31
+   control WPWP: difference to SST mean 14 deg, amplitude/sd 0.30
+   control NPAC: difference to SST mean 3 deg, amplitude/sd 0.94
+   control NINO34: difference to SST mean -103 deg, amplitude/sd 0.11
+P = 60.0: SST phases (deg, 0 = max at the window centre) MED 176, GOM 164, NATL_SUBPOLAR -155, NATL_SUBTROP -170; amplitudes/sd 0.86, 0.7, 0.97, 0.66
+   Sahel_rain: phase -162 deg, difference to SST mean 14 deg, amplitude/sd 0.83
+   AMO_PSL: phase -148 deg, difference to SST mean 28 deg, amplitude/sd 1.09
+   control WPWP: difference to SST mean 11 deg, amplitude/sd 0.25
+   control NPAC: difference to SST mean -0 deg, amplitude/sd 0.85
+   control NINO34: difference to SST mean -140 deg, amplitude/sd 0.05
+
+DECISION (primary, 1901-2019 linear): common phase-locked mode: FALSE; consistent with 75.8 (max within 65-90 and p(75.8) < .05): FALSE (max at 100 yr, p_max 0.390, p_75.8 0.280)

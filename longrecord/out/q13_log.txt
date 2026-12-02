@@ -1,0 +1,18 @@
+=== Hindcast of the combined signal (4 SST channels), T0 = 1960, 1975, 1990 ===
+
+T0 = 1960: skill (1 - MSE/MSE0): M1 trend -1.47, M2 trend+sinus -0.21, M3 quadratic -1.64, M4 persistence 0.26;  D = -0.46;  M2 period chosen 60 yr (profile interval 60-83)
+   next maximum of the fitted curve: 2004 (over the profile interval of P: 2004 - 2029); observed maximum of the 11-yr mean in the test years: 2014 (at the edge of the data)
+   single channel MED: skill M2 0.51 (combined -0.21), D 0.19
+
+T0 = 1975: skill (1 - MSE/MSE0): M1 trend 0.59, M2 trend+sinus 0.14, M3 quadratic -9.68, M4 persistence -0.33;  D = -0.45;  M2 period chosen 83 yr (profile interval 70-100)
+   next maximum of the fitted curve: 2029 (over the profile interval of P: 2015 - 2047); observed maximum of the 11-yr mean in the test years: 2014 (at the edge of the data)
+   single channel MED: skill M2 -1.28 (combined 0.14), D -1.90
+
+T0 = 1990: skill (1 - MSE/MSE0): M1 trend 0.52, M2 trend+sinus 0.88, M3 quadratic -3.35, M4 persistence -0.02;  D = 0.36;  M2 period chosen 72 yr (profile interval 68-78)
+   next maximum of the fitted curve: 2017 (over the profile interval of P: 2013 - 2023); observed maximum of the 11-yr mean in the test years: 2014 (at the edge of the data)
+   single channel MED: skill M2 0.74 (combined 0.88), D 0.24
+
+Dbar = -0.184
+Null (quadratic trend + VAR(1)): Dbar median -0.774, 95% 0.058; p(Dbar >= data) = 0.202
+
+DECISION: skill(M2) > 0 at all cut-offs: FALSE; D > 0 at 1 of 3 cut-offs; p(Dbar) = 0.202 -> predictive value beyond trends: FALSE

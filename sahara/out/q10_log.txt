@@ -1,0 +1,42 @@
+rows 90625 (expected 90625); points 725 ; fill/missing 0 
+CHIRPS Sep 2024 / mean annual: points with ratio > 1 (block): 149 of 725; max ratio 1.89; block spans lat 22.00-27.50, lon -10.75--5.25
+
+=== Q10a: 2024, response = max z over Oct-Dec ===
+valid points: block 149, outside 576
+(i) share z > 2: block 19.5 % vs outside 7.3 %; mean z block 0.93 vs outside 0.25
+(ii) difference of mean z (block - outside) = 0.68, 95% tile-bootstrap interval [0.18, 1.19]
+(iii) mean absolute gain of the Oct-Dec maximum over the same-month baseline in the block: 0.0046 NDVI (baseline level of block points 0.080)
+Q10a verdict by the stated rule: weak/small response 
+
+=== Q10b: block-mean z by month 2024 (outside in brackets) ===
+month  9: block -0.37 (n 149), outside -0.91 (n 576); mean gain block -0.0013
+month 10: block -0.45 (n 149), outside -0.68 (n 576); mean gain block -0.0011
+month 11: block 0.50 (n 149), outside -0.52 (n 576); mean gain block 0.0027
+month 12: block 0.03 (n 149), outside -0.43 (n 576); mean gain block 0.0013
+
+=== Q10c: control years (leave-one-year-out z; block = that year's Sep rain > mean annual total) ===
+ year n_block share_z2_block mean_z_block mean_z_outside  diff gain_block
+ 2001       0             NA           NA             NA    NA         NA
+ 2002       0             NA           NA             NA    NA         NA
+ 2003       0             NA           NA             NA    NA         NA
+ 2004       0             NA           NA             NA    NA         NA
+ 2005       0             NA           NA             NA    NA         NA
+ 2006       0             NA           NA             NA    NA         NA
+ 2007       0             NA           NA             NA    NA         NA
+ 2008      13          0.000        -0.24           0.03 -0.27    -0.0012
+ 2009      12          0.000         0.05           0.52 -0.47     0.0006
+ 2010       0             NA           NA             NA    NA         NA
+ 2011       0             NA           NA             NA    NA         NA
+ 2012       0             NA           NA             NA    NA         NA
+ 2013      16          0.125         0.34           0.49 -0.15     0.0011
+ 2014       0             NA           NA             NA    NA         NA
+ 2015       3          0.333         2.20           0.87  1.33     0.0233
+ 2016       0             NA           NA             NA    NA         NA
+ 2017       0             NA           NA             NA    NA         NA
+ 2018      47          0.213         1.36           1.06  0.29     0.0048
+ 2019       0             NA           NA             NA    NA         NA
+ 2020       0             NA           NA             NA    NA         NA
+ 2021       0             NA           NA             NA    NA         NA
+ 2022       0             NA           NA             NA    NA         NA
+ 2023       2          0.000         0.00           0.42 -0.41    -0.0002
+2024: n 149, share z>2 0.195, diff 0.68, gain 0.0046

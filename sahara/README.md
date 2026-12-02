@@ -18,3 +18,6 @@ Notes: one NDVI order of two months took about 6.5 hours in AppEEARS; the four-m
 
 ## Added 2026-11-30: `106_vegseason.R`
 Vegetation season (green-up, senescence, length) from all 12 months of NDVI, 2001-2025, compared with the rain season of `104_season_rain.R` (PREREG Addition 3, Q8). Results in `RESULTS_sahara.md` (part Q8) and `out/q8*.csv`.
+
+## Addition 2026-12 (Q10): dense NDVI grid for the September 2024 block
+`108_block2024.R`, rules in `PREREG_sahara.md` (Addition 5), results in `RESULTS_sahara.md` (section Q10), logs `out/q10_log.txt`, `out/q10c_control_years.csv`. Input: AppEEARS point samples, 0.25 deg grid, 22-28N, 12-5W, Aug-Dec 2001-2025, saved as `data/ndvi/sahara-ndvi-block2024-MOD13A3-061-results.csv` (same terms as the other NDVI files; not in this repository).

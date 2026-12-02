@@ -1,0 +1,15 @@
+# RESULTS: Alf's 5.4-yr component in the solar-power proxy (run 2026-12-01 ~15:40; rules: PREREG_solar_ssa.md; script 99h_solar_ssa.R; log out/solar_ssa_log.txt)
+
+Series rebuilt as in `99a_alf_chain.R`: 1818.00-2026.75, N = 2506 months (Alf 2507; one month difference at the end of the SILSO file), L = 835.
+
+| Test | Result |
+|---|---|
+| S1 reproduction | **Reproduced.** Group 11:12 = **64.9 months** (Alf 65); w-correlation between components 11 and 12 = 1.00, with 9, 10, 13, 14 = 0.01-0.03. Group 1:2 = 129.5 months; ratio 64.9/129.5 = **0.501**. His other groups: 1:4 128 (his 128), 5:6 1126 (his 1129), 7:8 106.9, 7:10 100.7 (his 100). |
+| S2 linear control (monthly sunspot series, no quadratic term) | ESPRIT finds **no pair within 10 % of 65 months** (closest: pair 10-11 at 79, pair 11-12 at 118 months); the component shares are different (63.8, 11.7, 11.3 ...). Quadratic/linear term in his TSI conversion at the largest monthly sunspot value: -0.195. |
+| S3 periodogram of the sunspot series | main peak 10.84 yr; small peaks at **5.39 and 5.18 yr** (2-4 % of the main peak power), both within 5 % of P1/2 = 5.42 yr; no peak near P1/3 (3.61 yr). |
+| S4 synthetic template (average shape of 18 Schwabe cycles, strictly periodic at 129.5 months, nothing else) | SSA gives pairs at **64.8, 43.2, 32.4, 25.9, 21.2, 18.8, 16.2 months = P/2, P/3, P/4, P/5, P/6, P/7, P/8**. |
+| S5 code check | `mean(128, 147)` = 128 (the second argument is `trim`), `mean(c(128, 147))` = 137.5; `mean(100, 127)` = 100 vs 113.5. His typed numbers base.per and frth.per used the first value only (10.67 and 8.33 yr instead of 11.46 and 9.46). |
+
+**Decision by the stated rule:** S1 reproduced, ratio 0.501 inside 0.5 +- 0.05, S4 produces a pair at P/2 -> **"harmonic of the Schwabe waveform, not an independent oscillation"** (S2 alone would not have shown it: in the plain sunspot series SSA does not split a separate 65-month pair).
+Reading: the 5.4-yr (65-month) component of Alf's proxy is the second harmonic of the 11-yr cycle: a strictly periodic cycle with the observed asymmetric shape and no other frequency already produces it with exactly half the period. His reading "direct x indirect effect" is mathematically the same statement (a product of two terms of the same frequency contains twice that frequency), so the test cannot distinguish the two readings; it only shows that no additional independent oscillation is needed. Observation (not a preregistered rule): the clean 11:12 pair appears in the TSI proxy but not as a separate pair in the plain sunspot series, and the quadratic term of his TSI conversion (-20 % of the linear term at the maximum) is a second source of the doubled frequency.
+Limits: SSA splits quasi-periodic, amplitude-modulated series across several components; S2 is therefore only a weak negative; the periodogram peaks at 5.2-5.4 yr are weak (2-4 % of the main peak); the literature value (Burger et al., about 5.7 yr) was not checked. No claim on climate links or physical mechanisms.
