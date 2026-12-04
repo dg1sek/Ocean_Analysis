@@ -2,6 +2,7 @@
 # helpers.R  -- shared settings and functions for the follow-up tests
 # Base R only. Sourced by every numbered script.
 # ---------------------------------------------------------------------------
+# Bezugszeitraum für alle Abweichungen (Anomalien): Mittel der Jahre 1991 bis 2020.
 BASE_PERIOD <- c(1991, 2020)      # common reference period for all anomalies
 SERIES      <- Sys.getenv("SERIES", "ersst")  # column of output/global_series.csv used by
                                   # scripts 02-05: "ersst", "ersst_noice",
@@ -12,6 +13,7 @@ ALF_COLUMN  <- "anoma.mean"
 SEED        <- 2026
 dir.create(here::here("regional_test", "data"),   showWarnings = FALSE)
 dir.create(here::here("regional_test", "output"), showWarnings = FALSE)
+# Jahr und Monat in ein Dezimaljahr umrechnen (Monatsmitte), z.B. Januar 1850 = 1850.042.
 dec_year <- function(year, month) year + (month - 0.5) / 12
 # Months of solar-cycle minima, cycles 9 to 25, from the SILSO table "Table of
 # minima, maxima and cycle durations" (13-month smoothed sunspot number V2.0,
@@ -19,6 +21,8 @@ dec_year <- function(year, month) year + (month - 0.5) / 12
 # of cycle 8 + i. The spline test (02) and the composite (03) take their knots
 # and epochs from here, and 03 takes the cycle number for the polarity sign.
 # Replace the table with the dates used in the paper if they differ.
+# Zeitpunkte der Sonnenfleckenminima (Zyklus 9 bis 25) aus der SILSO-Tabelle. Sie sind die Knoten
+# der Knotenkette.
 SOLAR_MIN_TABLE <- data.frame(
     cycle = 9:25,
     year  = c(1843, 1855, 1867, 1878, 1890, 1902, 1913, 1923, 1933,
@@ -66,6 +70,8 @@ ar1_sim <- function(n, phi, sd_innov) {
 }
 # Random knot set with the same spacing statistics as the real solar minima:
 # intervals are resampled from the observed ones, the start is random.
+# Zufällige Knoten mit denselben Abständen wie die echten Minima: Vergleichsmaßstab für die
+# Knotenkette.
 random_knots <- function(tmin, tmax, minima = SOLAR_MINIMA) {
   iv <- diff(minima)
   k  <- tmin - runif(1, 0, mean(iv))
@@ -73,6 +79,8 @@ random_knots <- function(tmin, tmax, minima = SOLAR_MINIMA) {
   k
 }
 # Period (in units of dt) of the strongest spectral peak of a vector
+# Periode des stärksten Gipfels im Spektrum (FFT mit Nullen aufgefüllt, damit die Periode genauer
+# abzulesen ist).
 dominant_period <- function(v, dt = 1, pad = 8192) {
   v <- v - mean(v)
   z <- c(v, rep(0, max(0, pad - length(v))))
@@ -84,6 +92,8 @@ dominant_period <- function(v, dt = 1, pad = 8192) {
 }
 # --- minimal SSA (no package needed) ---------------------------------------
 # Trajectory matrix X is K x L, row i = x[i], ..., x[i+L-1].
+# Einfache SSA ohne Zusatzpaket: Reihe in eine Matrix verschobener Ausschnitte legen und mit svd
+# zerlegen.
 ssa_decomp <- function(x, L) {
   X  <- embed(x, L)[, L:1, drop = FALSE]
   sv <- svd(X)

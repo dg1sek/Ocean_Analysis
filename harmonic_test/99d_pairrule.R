@@ -4,6 +4,8 @@
 # Erzeugt: (nur Ausgabe auf dem Bildschirm)
 # Vorher auszuführen: 99a_alf_chain.R
 # ------------------------------------------------------------------------------------
+# 99d: Prüft die Regel, ein Komponentenpaar mit der größten w-Korrelation zu wählen, an simulierten
+# Reihen mit bekanntem 75,8-Jahre-Sinus. Schutzzeile: 99a muss vorher gelaufen sein.
 for (f in c("out/alf_chain.rds")) if (!file.exists(here::here("harmonic_test", f))) stop("Datei fehlt: ", f, " -- ", switch(f, "out/alf_chain.rds" = "zuerst 99a_alf_chain.R ausführen"))
 suppressMessages({
   library(Rssa)
@@ -16,6 +18,7 @@ t <- ch$t
 N <- length(t)
 rsd <- sd(ch$res758)
 trend <- -0.17 + (2.2 + 0.17)/(1 + exp(-0.103*(t - 2017)))
+# ESPRIT-Periode einer Komponentengruppe (Wurzel mit größtem Betrag), in Jahren.
 esp <- function(s, g) {
   pe <- try(parestimate(s, groups = list(g), method = "esprit"), silent = TRUE)
   if (inherits(pe, "try-error")) return(NA_real_)
@@ -24,6 +27,7 @@ esp <- function(s, g) {
   ok <- is.finite(p) & p > 0 & p < 1e5
   if (!any(ok)) NA_real_ else p[ok][which.max(m[ok])]/12
 }
+# ML-Periode (kleinste Quadrate) mit Spline-Trend davor.
 ml <- function(y, grid = seq(30, 130, by = .5)) {
   X0 <- cbind(1, bs(t, df = 6))
   grid[which.min(sapply(grid, function(p) {
@@ -31,6 +35,8 @@ ml <- function(y, grid = seq(30, 130, by = .5)) {
     sum(lm.fit(cbind(X0, cos(w*t), sin(w*t)), y)$residuals^2)
   }))]
 }
+# Simulation: Trend plus Sinus mit 75,8 Jahren (S1) oder mit langsam schwankender Amplitude (S2),
+# dazu AR(1)-Rauschen.
 sim <- function(scen) {
   e <- as.numeric(arima.sim(list(ar = .5), N))
   e <- e/sd(e)*rsd*0.8
@@ -38,6 +44,8 @@ sim <- function(scen) {
   trend + (if (scen == "S1") .15*sin(2*pi*t/75.8 + ph) else .15*(1 + .5*sin(2*pi*t/230 + runif(1, 0,
       6.3)))*sin(2*pi*t/75.8 + ph)) + e
 }
+# Aus den Komponenten das Paar nehmen, dessen w-Korrelation am größten ist (am wenigsten trennbar),
+# dann ESPRIT-Periode von Paar und Dreiergruppe; zum Vergleich die ML-Periode.
 one <- function(scen, L) {
   y <- sim(scen)
   s <- ssa(y, L = L, neig = 14)
@@ -53,6 +61,8 @@ one <- function(scen, L) {
   best <- ks[which.max(sapply(ks, function(k) W[k, k + 1]))]
   c(pair = esp(s, c(best, best + 1)), trip = esp(s, c(best, best + 1, best + 2)), ml = ml(y), k = best)
 }
+# Fensterlängen N/3 und N/2, je 100 Wiederholungen parallel. Ausgegeben: Median und Streuung der
+# Periodenschätzung und wie oft sie um mehr als 5 % danebenliegt.
 for (sc in c("S1", "S2")) for (Lf in c(3, 2)) {
   L <- floor(N/Lf)
   r <- do.call(rbind, mclapply(1:100, function(i) one(sc, L), mc.cores = 7))

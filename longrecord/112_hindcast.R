@@ -5,9 +5,12 @@
 # Erzeugt: out/q13_log.txt; out/q13_results.rds
 # Vorher auszuführen: nichts (läuft allein)
 # ------------------------------------------------------------------------------------
+# parallel: mehrere Kerne (NC = 6).
 suppressMessages(library(parallel))
 set.seed(2026, kind = "L'Ecuyer-CMRG")
 NC <- 6
+# Vier Nordatlantik-nahe Reihen (Mittelmeer, Golf von Mexiko, subpolar, subtropisch), Jahresmittel
+# 1901-2019.
 d <- read.csv(here::here("harmonic_test", "data", "regional_monthly_ersst.csv"))
 S4 <- c("MED", "GOM", "NATL_SUBPOLAR", "NATL_SUBTROP")
 A <- sapply(S4, function(nm) tapply(d[[nm]], d$year, mean, na.rm = TRUE))
@@ -17,7 +20,10 @@ A <- A[ok, ]
 yrs <- yrs[ok]
 N <- length(yrs)
 Pg <- 60:100
+# Stichjahre 1960, 1975, 1990: Es wird nur bis dahin gelernt und danach vorhergesagt
+# (Hindcast-Test).
 cuts <- c(1960, 1975, 1990)
+# Trend (linear) plus Sinus mit Periode P anpassen.
 sinfit <- function(y, t, P) {
   w <- 2*pi/P
   X <- cbind(1, t, cos(w*t), sin(w*t))
@@ -25,6 +31,9 @@ sinfit <- function(y, t, P) {
   list(co = co, w = w, rss = sum((y - X %*% co)^2), P = P)
 }
 pred_sin <- function(f, t) f$co[1] + f$co[2]*t + f$co[3]*cos(f$w*t) + f$co[4]*sin(f$w*t)
+# Ein Hindcast: Reihen normieren (Mittel und Streuung aus der Lernzeit), zu einem Signal mitteln
+# (C). Fünf Modelle vergleichen: M0 Mittelwert, M1 linearer Trend, M2 Trend plus Sinus (beste
+# Periode 60-100), M3 quadratischer Trend, M4 "Persistenz" (Mittel der letzten 10 Jahre).
 hind <- function(Ymat, T0, detail = FALSE) {  # Ymat: N x 4 raw channels; returns skills (and details) for combined signal
   tr <- yrs <= T0
   te <- !tr
@@ -46,9 +55,13 @@ hind <- function(Ymat, T0, detail = FALSE) {  # Ymat: N x 4 raw channels; return
   best <- fits[[which.min(sapply(fits, `[[`, "rss"))]]
   m2 <- pred_sin(best, tte)
   mse <- sapply(list(M0 = m0, M1 = m1, M2 = m2, M3 = m3, M4 = m4), function(m) mean((yte - m)^2))
+  # Skill = 1 - MSE/MSE(M0). D = Skill von M2 minus der beste Skill der Modelle ohne Sinus. D über 0
+  # heißt: der Sinus bringt Vorhersagewert.
   sk <- 1 - mse/mse["M0"]
   Dv <- sk["M2"] - max(sk[c("M1", "M3", "M4")])
   out <- list(skill = sk, D = unname(Dv), P = best$P)
+  # Details: Bereich der Perioden, den der AIC zulässt (Profil), und Zeitpunkt des nächsten
+  # vorhergesagten Maximums. Das wird mit dem beobachteten Maximum (11-Jahre-Mittel) verglichen.
   if (detail) {
     n <- length(ytr)
     rr <- sapply(fits, `[[`, "rss")
@@ -69,8 +82,11 @@ hind <- function(Ymat, T0, detail = FALSE) {  # Ymat: N x 4 raw channels; return
   }
   out
 }
+# Ausgaben auch in q13_log.txt.
 sink(here::here("longrecord", "out", "q13_log.txt"), split = TRUE)
 cat("=== Hindcast of the combined signal (4 SST channels), T0 = 1960, 1975, 1990 ===\n")
+# Hindcast für das kombinierte Signal und zum Vergleich für das Mittelmeer allein, bei allen drei
+# Stichjahren.
 res <- lapply(cuts, function(T0) hind(A, T0, TRUE))
 resM <- lapply(cuts, function(T0) hind(A[, 1, drop = FALSE], T0))
 for (i in seq_along(cuts)) {
@@ -87,6 +103,7 @@ for (i in seq_along(cuts)) {
 Dbar <- mean(sapply(res, `[[`, "D"))
 cat(sprintf("\nDbar = %.3f\n", Dbar))
 # null: per-channel quadratic trend + VAR(1) noise
+# Nullmodell: je Reihe quadratischer Trend plus VAR(1)-Rauschen (gekoppelt), ohne Schwingung.
 tt <- yrs - mean(yrs)
 Q <- apply(A, 2, function(y) {
   f <- lm(y ~ poly(tt, 2))
@@ -103,6 +120,8 @@ simv <- function() {
   for (i in 2:(N + 200)) x[i, ] <- Am %*% x[i - 1, ] + e[i, ]
   x[-(1:200), ]
 }
+# 1000 Zufallsreihen: mittleres D (Dbar) über die drei Stichjahre. p = Anteil mit mindestens so
+# hohem Dbar wie in den Daten.
 nul <- unlist(mclapply(1:1000, function(i) mean(sapply(cuts, function(T0) hind(MU + simv(), T0)$D)),
     mc.cores = NC))
 p <- mean(nul >= Dbar)
@@ -110,6 +129,8 @@ cat(sprintf("Null (quadratic trend + VAR(1)): Dbar median %.3f, 95%% %.3f; p(Dba
     median(nul), quantile(nul, .95), p))
 sk2 <- sapply(res, function(r) r$skill["M2"])
 Ds <- sapply(res, `[[`, "D")
+# Entscheidung nach der Vorabregel: Sinus-Skill über 0 bei allen Stichjahren, D über 0 bei
+# mindestens zwei, und p unter 0,05.
 verdict <- all(sk2 > 0) && sum(Ds > 0) >= 2 && p < .05
 cat(sprintf("\nDECISION: skill(M2) > 0 at all cut-offs: %s; D > 0 at %d of 3 cut-offs; p(Dbar) = %.3f -> predictive value beyond trends: %s\n",
     all(sk2 > 0), sum(Ds > 0), p, verdict))

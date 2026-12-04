@@ -10,6 +10,7 @@
 # Erzeugt: out/step2_products.csv; out/step2_bins.csv
 # Vorher auszuführen: regional_test/00_download_ersst.R
 # ------------------------------------------------------------------------------------
+# terra und ncdf4 lesen die Datensätze (Gitter-Dateien).
 suppressMessages({
   library(terra)
   library(ncdf4)
@@ -20,11 +21,15 @@ fe <- function(...) {
 }
 source(here::here("thermostat_test", "R", "read_nc.R"))
 dir.create(here::here("thermostat_test", "out"), showWarnings = FALSE)
+# Fester Zufallsstart. NB = 1000 Bootstrap-Ziehungen, BL = 5 Jahre Blocklänge, thrs = Schwellen in
+# Grad C.
 set.seed(20261127)
 NB <- 1000
 BL <- 5
 thrs <- c(27, 28, 29, 30)
 # ---- loaders: each returns list(S = cells x months, lat, yr, mo) for |lat| <= 30 ----
+# Lader für ERSSTv6. Alle Lader liefern dieselbe Form: Zellen mal Monate (S), Breite, Jahr, Monat,
+# nur für |Breite| <= 30.
 load_ersst <- function() {
   f <- fe(here::here("thermostat_test", "data", "ersst.v6.sst.mnmean.nc"),
       here::here("regional", "data", "ersst.v6.sst.mnmean.nc"),
@@ -40,6 +45,8 @@ load_ersst <- function() {
   k <- abs(lat) <= 30
   list(S = S[k, ], lat = lat[k], yr = as.integer(format(tm, "%Y")), mo = as.integer(format(tm, "%m")))
 }
+# Allgemeiner Lader für OISST v2 und HadSST4. Für OISST wird die Land-Meer-Maske angewendet, weil
+# die Datei Land auffüllt.
 load_nc <- function(f, var, tconv, mask = NULL) {
   nc <- nc_open(f)
   a <- ncvar_get(nc, var)
@@ -63,12 +70,18 @@ load_nc <- function(f, var, tconv, mask = NULL) {
   k <- abs(latv) <= 30
   list(S = S[k, ], lat = latv[k], yr = as.integer(format(tt, "%Y")), mo = as.integer(format(tt, "%m")))
 }
+# Hilfsoperator: nimm a, falls vorhanden, sonst b (die Breiten heißen je nach Datei lat oder
+# latitude).
 `%||%` <- function(a, b) if (is.null(a)) b else a
+# Zeitachsen umrechnen: OISST zählt Tage seit 1800-01-01, HadSST liest das Bezugsdatum aus der
+# Datei.
 t_oisst <- function(nc) as.Date("1800-01-01") + nc$dim$time$vals          # days since 1800-01-01
 t_had <- function(nc) {
   u <- nc$dim$time$units
   as.Date(sub(".*since ([0-9-]+).*", "\\1", u)) + nc$dim$time$vals
 }
+# Drei SST-Produkte (ERSSTv6, OISSTv2, HadSST4) und für welche Zeiträume sie jeweils verwendet
+# werden.
 DATA <- list(
     ERSSTv6 = list(load = load_ersst, periods = c("P1", "P2", "P4", "P5")),
     OISSTv2 = list(load = function() load_nc(here::here("thermostat_test", "data", "oisst.v2.sst.mnmean.nc"),
@@ -79,8 +92,11 @@ DATA <- list(
         "HadSST.4.2.0.0_actuals_median.nc"),
         "tos", t_had),
         periods = c("P1", "P2", "P4", "P5")))
+# Zeiträume P1, P2, P4 (ab 1982, Satellitenzeit), P5 (1982-2022). BASEN = Zahl der Anfangsjahre für
+# die Startwärme.
 PER <- list(P1 = c(1950, 2025), P2 = c(1980, 2025), P4 = c(1982, 2025), P5 = c(1982, 2022))
 BASEN <- c(P1 = 30, P2 = 20, P4 = 20, P5 = 20)
+# Hilfsfunktionen wie in Skript 10: gewichtetes Quantil, Steigungen, Block-Ziehung, 95-%-Intervall.
 wq <- function(x, w, p) {
   o <- order(x)
   cw <- cumsum(w[o]) / sum(w[o])
@@ -102,6 +118,8 @@ block_idx <- function(ny, bl) {
 ci <- function(x) quantile(x, c(.025, .975), na.rm = TRUE)
 rows <- list()
 bins <- list()
+# Für jedes Produkt und jeden Zeitraum dieselben Tests wie in Skript 10 (A2 und B1 mit Bootstrap).
+# So sieht man, ob das Ergebnis vom Datensatz abhängt.
 for (dn in names(DATA)) {
   D <- DATA[[dn]]$load()
   cat(sprintf("\n######## %s: %d tropical cells, %d-%d\n", dn, nrow(D$S), min(D$yr), max(D$yr)))
@@ -115,6 +133,7 @@ for (dn in names(DATA)) {
       next
     }
     # annual means need 12 valid months; cell complete = every year valid
+    # Jahresmittel je Zelle; nur vollständige Zellen (alle Jahre mit 12 Monaten) zählen.
     A <- sapply(yrs, function(y) {
       m <- D$yr == y
       v <- D$S[, m, drop = FALSE]
@@ -140,6 +159,7 @@ for (dn in names(DATA)) {
       xm <- sum(ww * x) / sum(ww)
       sum(ww * (x - xm) * (yv - sum(ww * yv) / sum(ww))) / sum(ww * (x - xm)^2)
     }
+    # Quantile und Flächenanteile je Jahr.
     Q <- t(vapply(yrs, function(y) {
       v <- Sok[, D$yr == y, drop = FALSE]
       ww <- rep(w, ncol(v))
@@ -155,6 +175,8 @@ for (dn in names(DATA)) {
     bs_b1 <- numeric(NB)
     bs_f30 <- numeric(NB)
     bs_bin <- matrix(NA, NB, nlevels(bm), dimnames = list(NULL, levels(bm)))
+    # Bootstrap in 5-Jahre-Blöcken für A2, B1, den Trend des Anteils über 30 Grad und die
+    # Klassen-Trends.
     for (b in 1:NB) {
       ix <- block_idx(ny, BL)
       tt <- yrs[ix]
@@ -178,6 +200,8 @@ for (dn in names(DATA)) {
     print(t(round(unlist(rows[[paste(dn, pn)]][-(1:2)]), 4)))
   }
 }
+# Zusammenfassung speichern und ausgeben: A2, B1 mit 95-%-Intervallen, Flächenanteil über 30 Grad am
+# Anfang und am Ende.
 R <- do.call(rbind, rows)
 write.csv(R, here::here("thermostat_test", "out", "step2_products.csv"), row.names = FALSE)
 write.csv(do.call(rbind, bins), here::here("thermostat_test", "out", "step2_bins.csv"), row.names = FALSE)

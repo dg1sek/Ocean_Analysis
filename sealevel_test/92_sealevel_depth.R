@@ -7,10 +7,12 @@
 # Erzeugt: out/sealevel_depth.csv
 # Vorher auszuführen: keine
 # ------------------------------------------------------------------------------------
+# Fester Zufallsstart.
 set.seed(2026)
 ps <- read.csv(here::here("sealevel_test", "data", "psmsl_rlr_annual.csv"))
 ps <- ps[ps$year <= 2025, ]
 Sst <- split(ps, ps$station)
+# Pegelreihe als Abweichung vom Mittel 1890-2020 (mm).
 anom <- function(n) {
   d <- Sst[[n]]
   data.frame(year = d$year, h = d$rlr_mm - mean(d$rlr_mm[d$year >= 1890 & d$year <= 2020]))
@@ -18,15 +20,22 @@ anom <- function(n) {
 med <- do.call(rbind, lapply(c("TRIESTE", "GENOVA", "MARSEILLE"), anom))
 cm <- tapply(med$h, med$year, function(z) if (length(z) >= 2) mean(z) else NA)
 cm <- cm[!is.na(cm)]
+# Vier Reihen: Mittelmeer-Sammelreihe, Triest, Genua, Marseille.
 H <- list(MED_COMPOSITE = data.frame(year = as.integer(names(cm)), h = as.numeric(cm)),
     TRIESTE = anom("TRIESTE"), GENOVA = anom("GENOVA"), MARSEILLE = anom("MARSEILLE"))
+# Mittelmeer-Wassertemperatur (ERSST) aus Skript 10 von regional_test.
 rg <- read.csv(here::here("sealevel_test", "data", "regional_monthly_ersst.csv"))
 rg <- rg[rg$year <= 2025, ]
 mt <- tapply(rg$MED, rg$year, mean)
 SS <- data.frame(year = as.integer(names(mt)), sst = as.numeric(mt))
+# Wärmeausdehnung von Meerwasser (etwa 2,3 mal 10 hoch -4 je Kelvin). Aus ihr folgt: steigt der
+# Meeresspiegel um x mm je K, so wärmt sich eine Wassersäule der Tiefe H = x / (alpha mal 1000)
+# Meter.
 alpha <- 2.3e-4
 dep <- function(sl, a = alpha) sl/(a*1000)
 out <- list()
+# Für Zeitabstände k = 1, 5, 10 Jahre: Änderung des Pegels gegen Änderung der Temperatur über k
+# Jahre auftragen, Steigung = scheinbare Ausdehnung.
 for (nm in names(H)) {
   d <- merge(H[[nm]], SS, by = "year")
   d <- d[order(d$year), ]
@@ -42,6 +51,7 @@ for (nm in names(H)) {
     N <- nrow(pair)
     BL <- max(5, k)
     pair <- pair[order(pair$year), ]
+    # Bootstrap (500 Ziehungen in Blöcken) für das 95-%-Intervall der Steigung.
     bs <- replicate(500, {
       st <- sample.int(N - BL + 1, ceiling(N/BL), TRUE)
       idx <- unlist(lapply(st, function(s) s:(s + BL - 1)))[1:N]
@@ -55,6 +65,7 @@ for (nm in names(H)) {
     print(out[[length(out)]], row.names = FALSE)
   }
 }
+# Tabelle speichern. H_lo und H_hi zeigen die Spanne, wenn alpha um 20 % abweicht.
 R <- do.call(rbind, out)
 write.csv(R, here::here("sealevel_test", "out", "sealevel_depth.csv"), row.names = FALSE)
 d <- merge(H$MED_COMPOSITE, SS, by = "year")
@@ -64,6 +75,7 @@ ds <- diff(d$sst)[diff(d$year) == 1]
 cat("\nlag of the strongest correlation of 1-yr differences (composite; positive = SST leads sea level):\n")
 yrs <- d$year[-1][diff(d$year) == 1]
 dd <- data.frame(year = yrs, dh = dh, ds = ds)
+# Verzögerung der stärksten Korrelation (positiv = die Temperatur eilt dem Pegel voraus).
 cc <- sapply(-3:3, function(L) {
   a <- dd
   b <- dd

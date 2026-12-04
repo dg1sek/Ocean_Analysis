@@ -7,7 +7,13 @@
 # Erzeugt: data/ersst.v6.sst.mnmean.nc (86 MB)
 # Vorher auszuführen: keine
 # ------------------------------------------------------------------------------------
+# Ordner data anlegen, falls es ihn noch nicht gibt (showWarnings = FALSE: keine Meldung, wenn er
+# schon da ist).
 dir.create(here::here("regional_test", "data"), showWarnings = FALSE)
+# Die Datei wird nur heruntergeladen, wenn sie noch fehlt. Ein zweiter Aufruf lädt also nichts
+# erneut.
+# Die nächste Zeile (download.file) gehört zu diesem if. mode = "wb" = Binärdatei, nötig für
+# .nc-Dateien.
 if (!file.exists(here::here("regional_test", "data", "ersst.v6.sst.mnmean.nc")))
 download.file("https://downloads.psl.noaa.gov/Datasets/noaa.ersst.v6/sst.mnmean.nc",
     here::here("regional_test", "data", "ersst.v6.sst.mnmean.nc"), mode = "wb")

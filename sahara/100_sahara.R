@@ -5,19 +5,30 @@
 # Erzeugt: out/q1_trend.csv; out/q2_sep2024.csv; out/q3_link.csv; out/q4a_gpcc_link.csv; out/sahara_fig.png
 # Vorher auszuführen: nichts (läuft allein)
 # ------------------------------------------------------------------------------------
+# Schutzzeile: Die Regendatei CHIRPS (Satelliten-Niederschlag) muss in sahara/data liegen (Download
+# siehe README).
 for (f in c("data/chirps_sahara.nc")) if (!file.exists(here::here("sahara", f))) stop("Datei fehlt: ", f, " -- ", switch(f, "data/chirps_sahara.nc" = "Datei aus dem privaten Repo (daten/chirps_sahara.nc) kopieren"))
+# ncdf4 liest die netCDF-Dateien, terra wird für die Zusammenhangs-Analyse von Gitterzellen
+# gebraucht.
 suppressMessages({
   library(ncdf4)
   library(terra)
 })
 set.seed(2026)
+# Pfad der GPCC-Regendatei (Niederschlag seit 1901, 1 Grad). Kann über die Umgebungsvariable
+# GPCC_FILE geändert werden.
 GP <- Sys.getenv("GPCC_FILE", here::here("sahara", "data", "gpcc_v2020_1x1.nc"))   # GPCC v2020 1 deg, see README
+# Meerestemperaturen der Regionen aus regional_test. jj_sst = Mittel Juni bis September (Regenzeit
+# der Sahelzone).
 sst <- read.csv(here::here("harmonic_test", "data", "regional_monthly_ersst.csv"))
 jj_sst <- function(col, yrs) sapply(yrs, function(y) mean(sst[[col]][sst$year == y & sst$month %in% 6:9]))
+# Trägheit (Autokorrelation) einer Reihe: nahe 0 = Zufall, nahe 1 = Wert hängt stark vom Vorjahr ab.
 ar1 <- function(x) {
   x <- x - mean(x)
   sum(x[-1]*x[-length(x)])/sum(x^2)
 }
+# Trend mit 95-%-Intervall. Wegen der Trägheit wird die effektive Zahl unabhängiger Jahre ne
+# verkleinert; sonst wäre das Intervall zu schmal.
 trend_ci <- function(y, yr) {
   f <- lm(y ~ yr)
   r <- resid(f)
@@ -29,6 +40,7 @@ trend_ci <- function(y, yr) {
   c(slope = b[[1]], lo = b[[1]] - tq*b[[2]]*sqrt(n/ne), hi = b[[1]] + tq*b[[2]]*sqrt(n/ne),
       phi = phi, n_eff = ne)
 }
+# Korrelation mit p-Wert, ebenfalls mit effektiver Zahl unabhängiger Jahre ne.
 corr_ne <- function(x, y) {
   r <- cor(x, y)
   n <- length(x)
@@ -38,6 +50,7 @@ corr_ne <- function(x, y) {
   c(r = r, n_eff = ne, p = 2*pt(-abs(tt), ne - 2))
 }
 # ---------- CHIRPS
+# CHIRPS: Monatsregen 1981-2024 laden, negative Werte (= fehlt) entfernen, Jahr und Monat bestimmen.
 nc <- nc_open(here::here("sahara", "data", "chirps_sahara.nc"))
 dn <- sapply(nc$var$precip$dim, function(d) d$name)
 cat("CHIRPS dims:", dn, "\n")
@@ -50,6 +63,7 @@ P[P < 0] <- NA
 yr <- as.integer(format(tm, "%Y"))
 mo <- as.integer(format(tm, "%m"))
 cat("CHIRPS:", range(tm), " dim", dim(P), "\n")
+# Flächengewichtetes Mittel (cos(Breite)) des Regens in einem Rechteck für jeden Monat.
 boxmean <- function(P, lo, la, ix) {
   li <- which(lon >= lo[1] & lon <= lo[2])
   la_i <- which(lat >= la[1] & lat <= la[2])
@@ -60,12 +74,16 @@ boxmean <- function(P, lo, la, ix) {
   })
 }
 yrs <- 1981:2024
+# Drei Bänder: Sahel (10-18 N), südliche Sahara (18-25 N), Kern der Sahara (25-32 N). J = Regen
+# Juni-September je Jahr.
 boxes <- list(SAHEL = c(10, 18), SSAH = c(18, 25), CORE = c(25, 32))
 J <- list()
 for (b in names(boxes)) {
   mm <- boxmean(P, c(-17, 40), boxes[[b]], seq_along(yr))
   J[[b]] <- sapply(yrs, function(y) sum(mm[yr == y & mo %in% 6:9]))
 }
+# Q1: Trend des Sommerregens 1981-2024 je Band (mm je Jahrzehnt und Prozent), mit 95-%-Intervall.
+# "supported" = Intervall liegt ganz über 0.
 cat("\n=== Q1 JJAS rain trend 1981-2024 (CHIRPS) ===\n")
 q1 <- NULL
 for (b in names(J)) {
@@ -82,6 +100,8 @@ for (b in names(J)) {
 }
 print(q1, row.names = FALSE)
 write.csv(q1, here::here("sahara", "out", "q1_trend.csv"), row.names = FALSE)
+# Q2: Der September 2024 war außergewöhnlich nass. In wie vielen Zellen lag der Regen eines einzigen
+# Monats über der mittleren JAHRESsumme, und wie groß ist der größte zusammenhängende Block?
 cat("\n=== Q2 Sep 2024 against the cell's mean annual total ===\n")
 ann <- sapply(1981:2023, function(y) {
   i <- which(yr == y)
@@ -90,6 +110,8 @@ ann <- sapply(1981:2023, function(y) {
 annm <- apply(ann, c(1, 2), mean, na.rm = TRUE)
 sep24 <- P[, , which(yr == 2024 & mo == 9)]
 cat("check: Sep-2024 months found:", sum(yr == 2024 & mo == 9), "\n")
+# Hilfsfunktion: zählt solche Zellen in einem Rechteck und findet den größten zusammenhängenden
+# Fleck (8-Nachbarschaft).
 q2f <- function(lo, la, lab) {
   li <- which(lon >= lo[1] & lon <= lo[2])
   lai <- which(lat >= la[1] & lat <= la[2])
@@ -115,6 +137,8 @@ q2 <- rbind(q2f(c(-9, 8), c(27, 32), "Morocco/Algeria strip 27-32N 9W-8E"),
     q2f(c(-17, 40), c(18, 32), "Sahara strip 18-32N"))
 write.csv(q2, here::here("sahara", "out", "q2_sep2024.csv"), row.names = FALSE)
 # ---------- Q3
+# Q3: Zusammenhang Sahel-Regen und Meerestemperatur (Nordatlantik, Mittelmeer): roh, ohne Trend und
+# als Jahresdifferenzen.
 cat("\n=== Q3 link JJAS rain (CHIRPS) with JJAS SST 1981-2024 ===\n")
 S <- sapply(c("NATL_SUBTROP", "NATL_SUBPOLAR", "MED"), jj_sst, yrs = yrs)
 q3 <- NULL
@@ -131,6 +155,8 @@ for (b in c("SAHEL", "SSAH")) for (s in colnames(S)) {
 print(q3, row.names = FALSE)
 write.csv(q3, here::here("sahara", "out", "q3_link.csv"), row.names = FALSE)
 # ---------- Q4 GPCC
+# Q4: Dasselbe mit dem langen GPCC-Datensatz 1901-2019 im Band 10-20 N. Die Datei wird in zwei
+# Teilen gelesen (Länge 17 W-0 und 0-40 E) und zusammengesetzt.
 cat("\n=== Q4 GPCC 1901-2019, JJAS, box 10-20N 17W-40E ===\n")
 g <- nc_open(GP)
 gl <- g$dim$lon$vals
@@ -165,6 +191,8 @@ for (s in colnames(Sg)) {
 }
 print(q4, row.names = FALSE)
 write.csv(q4, here::here("sahara", "out", "q4a_gpcc_link.csv"), row.names = FALSE)
+# Q4b: Periodogramm. Gibt es im Sahel-Regen einen Gipfel bei 60-100 Jahren über dem Rauschen? p aus
+# 1000 AR(1)-Zufallsreihen.
 pgm <- function(x) {
   x <- x - mean(x)
   n <- length(x)
@@ -184,6 +212,8 @@ sim <- replicate(1000, {
 })
 cat(sprintf("Q4b Sahel JJAS 1901-2019: strongest periodogram value in 60-100 yr at %.0f yr; AR(1) phi %.2f; p = %.3f (1000 surrogates)\n",
     ob[2], ph, mean(sim >= ob[1])))
+# Q4c: 20-Jahre-Mittel von Regen und Meerestemperatur: Korrelation. Wegen der starken Glättung gibt
+# es nur etwa 6 unabhängige Blöcke, der Wert ist daher schwach belegt.
 run <- function(x, k = 20) stats::filter(x, rep(1/k, k), sides = 2)
 ra <- run(JG)
 rb <- run(Sg[, "NATL_SUBPOLAR"])
@@ -192,6 +222,7 @@ cat(sprintf("Q4c 20-yr running means Sahel rain vs NATL_SUBPOLAR SST 1901-2019: 
     cor(ra[ok], rb[ok]), sum(ok), floor(length(JG)/20)))
 cat(sprintf("   same with detrended running means: r = %.2f\n",
     cor(resid(lm(ra[ok] ~ yg[ok])), resid(lm(rb[ok] ~ yg[ok])))))
+# Abbildung: oben der GPCC-Sahel-Regen mit 20-Jahre-Mittel, unten die CHIRPS-Bänder.
 png(here::here("sahara", "out", "sahara_fig.png"), 2000, 1100, res = 200)
 par(mfrow = c(2, 1), mar = c(3, 4, 2, 1))
 plot(yg, JG, type = "l", col = "grey60", xlab = "", ylab = "JJAS rain (mm)",

@@ -9,12 +9,15 @@
 #          out/volcano_curve_*.csv; out/volcano_fig_composites.png
 # Vorher auszuführen: keine
 # ------------------------------------------------------------------------------------
+# Fester Zufallsstart für die Platzhalter-Ziehungen.
 set.seed(20261127)
 dir.create(here::here("volcano_test", "out"), showWarnings = FALSE)
 fe <- function(...) {
   p <- c(...)
   p[file.exists(p)][1]
 }
+# Eingaben: globale Reihe, Regionsreihen, Nino3.4 und das Vulkan-Aerosol der AR6-Klimaberichte
+# (sAOD). Gesucht wird jeweils im Ordner volcano_test/data und in alten Ordnern.
 GS  <- fe(here::here("volcano_test", "data", "global_series.csv"),
     here::here("followup", "output", "global_series.csv"))
 RG <- fe(here::here("volcano_test", "data", "regional_monthly_ersst.csv"),
@@ -24,6 +27,7 @@ NINO <- fe(here::here("volcano_test", "data", "nino34.long.anom.data"),
 AOD <- fe(here::here("volcano_test", "data", "ar6_volcanic_sAOD_monthly_1850-2019.csv"),
     here::here("research", "D1", "data", "ar6_volcanic_sAOD_monthly_-50001-201912.csv"))
 stopifnot(!anyNA(c(GS, RG, NINO, AOD)))
+# Zeitraum 1870 bis 2019. idx() rechnet Jahr und Monat in einen Monatszähler um (1 = Januar 1870).
 t0 <- 1870
 t1 <- 2019
 idx <- function(y, m) (y - 1870) * 12 + m            # month index, 1 = Jan 1870
@@ -32,6 +36,8 @@ yr <- 1870 + (0:(nm - 1)) %/% 12
 tt <- 1870 + (0:(nm - 1)) / 12
 g <- read.csv(GS)
 r <- read.csv(RG)
+# Die Funktion get ist ein Überbleibsel und wird nicht benutzt. Die Zuordnung macht pos()/mk()
+# darunter.
 get <- function(d, col) {
   v <- d[[col]]
   k <- match(paste(d$year, d$month), paste(yr, ((0:(nm - 1)) %% 12) + 1))
@@ -41,6 +47,7 @@ get <- function(d, col) {
   out
 }
 # the match above is year-month -> position; rebuild properly:
+# mk(): eine Tabellenspalte auf die durchgehende Monatsachse legen (fehlende Monate = NA).
 pos <- function(d) (d$year - 1870) * 12 + d$month
 mk <- function(d, col) {
   o <- rep(NA_real_, nm)
@@ -49,9 +56,11 @@ mk <- function(d, col) {
   o[p[ok]] <- d[[col]][ok]
   o
 }
+# Die fünf Reihen: global, Mittelmeer, Golf von Mexiko, Westpazifik, subtropischer Nordatlantik.
 S <- list(GLOBAL = mk(g, "ersst"), MED = mk(r, "MED"), GOM = mk(r, "GOM"), WPWP = mk(r, "WPWP"),
     NATL_SUBTROP = mk(r, "NATL_SUBTROP"))
 # Nino3.4 (PSL format: year + 12 values, -99.99 missing)
+# Nino3.4 im PSL-Format: Jahr plus 12 Monatswerte, -99,99 heißt fehlt.
 nl <- readLines(NINO)
 nl <- nl[grepl("^\\s*[0-9]{4}\\s+", nl)]
 nl <- nl[sapply(strsplit(trimws(nl), "\\s+"), length) == 13]
@@ -62,21 +71,29 @@ for (i in seq_len(nrow(nn))) {
   if (y >= 1870 && y <= t1) nino[idx(y, 1:12)] <- ifelse(nn[i, -1] < -90, NA, nn[i, -1])
 }
 # sAOD (AR6 monthly, decimal years at month centres)
+# Vulkan-Aerosol auf die Monatsachse legen, Median abziehen.
 a <- read.csv(AOD)
 a <- a[a$year >= 1870 & a$year < 2020, ]
 sa <- rep(NA_real_, nm)
 k <- floor((a$year - 1870) * 12 + 1e-6) + 1
 sa[k] <- a[[2]]
 sa <- sa - median(sa, na.rm = TRUE)
+# Die sechs großen Ausbrüche: Krakatau 1883, Santa Maria 1902, Novarupta 1912, Agung 1963, El
+# Chichón 1982, Pinatubo 1991.
 EV <- data.frame(name = c("Krakatau", "Santa Maria", "Novarupta", "Agung", "El Chichon", "Pinatubo"),
     y = c(1883, 1902, 1912, 1963, 1982, 1991), m = c(8, 10, 6, 3, 4, 6))
 EV$i <- idx(EV$y, EV$m)
 cat("sAOD peak after each event (AR6 monthly, anomaly from median):\n")
 for (j in 1:nrow(EV)) cat(sprintf("  %-12s %.3f\n", EV$name[j], max(sa[EV$i[j] + 0:36], na.rm = TRUE)))
+# Maske: 1 Jahr vor bis 6 Jahre nach jedem Ausbruch. Dort wird beim Trendabzug nicht mitgerechnet,
+# damit der Vulkaneffekt nicht im Trend verschwindet.
 mask <- rep(FALSE, nm)
 for (i in EV$i) mask[max(1, i - 12):min(nm, i + 72)] <- TRUE
+# ENSO wirkt mit 3 Monaten Verzögerung (lag).
 lag <- 3
 nino_l <- c(rep(NA, lag), nino[1:(nm - lag)])
+# Vorbehandlung je Reihe: (1) LOESS-Trend abziehen (nur aus Monaten außerhalb der Ausbruchsfenster),
+# (2) ENSO-Anteil durch Regression entfernen, (3) restlichen Jahresgang entfernen.
 prep <- function(x) {
   d <- data.frame(x = x, tt = tt, mask = mask)
   fit <- loess(x ~ tt, d[!d$mask & !is.na(d$x), ], span = 0.3, degree = 1,
@@ -92,10 +109,15 @@ prep <- function(x) {
 }
 P <- lapply(S, prep)
 # ---- A. composites --------------------------------------------------------------------------------------------------
+# A. Ereignisstudie: von 12 Monaten vor bis 60 Monate nach dem Ausbruch (ep). Bezugswert = Mittel
+# der Monate -36 bis -7.
 ep <- -12:60
 bl <- -36:-7
 curve <- function(x, i) sapply(ep, function(e) x[i + e]) - mean(x[i + bl], na.rm = TRUE)
+# Gleitendes Mittel über 3 Monate.
 run3 <- function(v) as.numeric(stats::filter(v, rep(1/3, 3), sides = 2))
+# Kennzahlen einer Kurve: tiefster Wert 0-48 Monate nach dem Ausbruch (peak), dessen Monat und die
+# Erholungszeit (bis der Wert auf 1/e des Minimums zurück ist).
 metrics <- function(cv) {
   s <- run3(cv)
   w <- which(ep >= 0 & ep <= 48)
@@ -112,7 +134,9 @@ metrics <- function(cv) {
 res <- list()
 curves <- list()
 placebo <- list()
+# Mögliche Platzhalter-Termine: Monate, die weit genug von echten Ausbrüchen entfernt sind.
 okdates <- which(sapply(1:nm, function(i) i > 40 && i < nm - 65 && all(abs(i - EV$i) > 72)))
+# Für jede Reihe: Mittelkurve der 6 Ausbrüche und Weglass-Probe (je einen Ausbruch weglassen).
 for (nmS in names(P)) {
   x <- P[[nmS]]$x
   C <- sapply(1:nrow(EV), function(j) curve(x, EV$i[j]))
@@ -123,6 +147,8 @@ for (nmS in names(P)) {
   loo <- t(sapply(1:nrow(EV), function(j) metrics(rowMeans(C[, -j, drop = FALSE], na.rm = TRUE))))
   moyd <- ((okdates - 1) %% 12) + 1
   evm <- EV$m   # placebo dates share the calendar month of the matching eruption (amendment ii)
+  # Placebo-Test: 2000-mal sechs zufällige Termine mit demselben Kalendermonat wie die echten
+  # Ausbrüche. placebo_p = Anteil der Placebos mit mindestens so tiefem Minimum.
   pl <- t(replicate(2000, {
     d <- sapply(evm, function(mo) sample(okdates[moyd == mo], 1))
     metrics(rowMeans(sapply(d, function(i) curve(x, i)), na.rm = TRUE))
@@ -145,20 +171,25 @@ for (nmS in names(P)) {
               median(pl[, "peak"], na.rm = TRUE),
                   paste(sprintf("%s %.2f", EV$name, per_event), collapse = ", ")))
 }
+# Tabelle und Kurven speichern.
 A <- do.call(rbind, res)
 write.csv(A, here::here("volcano_test", "out", "volcano_composite_metrics.csv"), row.names = FALSE)
 for (nmS in names(curves)) write.csv(curves[[nmS]],
     sprintf(here::here("volcano_test", "out", "volcano_curve_%s.csv"), nmS), row.names = FALSE)
 # ---- B. one-box response model --------------------------------------------------------------------------------------
+# B. Ein-Speicher-Modell: Die Temperatur antwortet auf das Aerosol wie ein Wärmespeicher mit der
+# Zeitkonstante tau (Monate). conv(tau) = Aerosol, mit dieser Trägheit geglättet.
 sa0 <- ifelse(is.na(sa), 0, sa)
 conv <- function(tau) {
   a <- exp(-1 / tau)
   as.numeric(stats::filter(sa0, a, method = "recursive")) * (1 - a)
 }   # causal exponential response, unit gain per unit sAOD
+# AR(1)-Vorfilterung (Pre-Whitening), damit die Anpassung die Trägheit des Rauschens berücksichtigt.
 prew <- function(M, phi) {
   M <- as.matrix(M)
   rbind(M[1, , drop = FALSE] * sqrt(1 - phi^2), M[-1, , drop = FALSE] - phi * M[-nrow(M), , drop = FALSE])
 }
+# Anpassung für festes tau: Verstärkung g (K je Aerosol-Einheit) und Restquadratsumme.
 fit_one <- function(x, tau, phi) {
   ok <- !is.na(x)
   xx <- x[ok]
@@ -166,9 +197,12 @@ fit_one <- function(x, tau, phi) {
   f <- lm(prew(xx, phi) ~ prew(U, phi) - 1)
   list(rss = sum(resid(f)^2), g = unname(coef(f)), r = xx - U * coef(f), n = length(xx))
 }
+# Getestete Zeitkonstanten: 1 bis 36 Monate, dann bis 180 in Schritten von 2.
 taus <- c(1:36, seq(38, 180, 2))
 resB <- list()
 PHI <- list()
+# Je Reihe bestes tau (3 Durchgänge, phi aus den Resten nachgeführt) und 95-%-Intervall
+# (Likelihood-Abfall um 3,84).
 for (nmS in names(P)) {
   x <- P[[nmS]]$x
   ok <- !is.na(x)
@@ -194,9 +228,12 @@ for (nmS in names(P)) {
   cat(sprintf("%s: tau = %d months (95%% %d-%d), gain %.2f K per sAOD unit (about %.3f K per W/m2 with ERF = -20 x sAOD), AR(1) %.2f, AIC gain vs no response %.1f\n",
       nmS, taus[j], min(inside), max(inside), fo$g, fo$g / -20, phi, n * log(rss0 / rss[j]) - 4))
 }
+# Die Verstärkung wird auch in K je W/m2 umgerechnet (ERF = -20 mal sAOD).
 B <- do.call(rbind, resB)
 write.csv(B, here::here("volcano_test", "out", "volcano_onebox_fit.csv"), row.names = FALSE)
 cat("\nTwo-timescale variant (fast + slow exponential, same sAOD input, AR(1) pre-whitened with the one-box phi):\n")
+# Zwei-Speicher-Variante (schnell plus langsam); per AIC mit dem Ein-Speicher-Modell verglichen
+# (negativ = Zwei-Speicher besser).
 t1s <- c(1, 2, 3, 4, 6, 9, 12, 18, 24)
 t2s <- c(36, 60, 90, 120, 180, 300, 600)
 resC <- list()
@@ -227,6 +264,7 @@ for (nmS in names(P)) {
 write.csv(do.call(rbind, resC), here::here("volcano_test", "out", "volcano_twobox_fit.csv"),
     row.names = FALSE)
 # ---- figure ----------------------------------------------------------------------------------------------------------
+# Abbildung: je Reihe Einzelkurven (grau), Mittel (orange) und 3-Monats-Mittel (blau).
 png(here::here("volcano_test", "out", "volcano_fig_composites.png"), 1900, 1100, res = 150)
 par(mfrow = c(2, 3), mar = c(4.2, 4.4, 3, 1))
 for (nmS in names(curves)) {

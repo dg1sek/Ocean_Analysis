@@ -5,12 +5,17 @@
 # Erzeugt: out/q9_log.txt; out/q9_results.rds
 # Vorher auszuführen: nichts (läuft allein), muss aber VOR longrecord/111 laufen
 # ------------------------------------------------------------------------------------
+# ncdf4 liest GPCC, parallel rechnet auf mehreren Kernen.
 suppressMessages({
   library(ncdf4)
   library(parallel)
 })
 set.seed(2026, kind = "L'Ecuyer-CMRG")
+# Q9: Ist die Regenschwankung im Sahel eine Schwingung oder ein Regimewechsel (Sprung)? GPCC-Datei
+# (Pfad über GPCC_FILE änderbar).
 GP <- Sys.getenv("GPCC_FILE", here::here("sahara", "data", "gpcc_v2020_1x1.nc"))
+# GPCC-Regen im Band 10-20 N (zwei Teile zusammengesetzt), flächengewichtet; R = Regen
+# Juni-September je Jahr 1901-2019.
 g <- nc_open(GP)
 ga <- g$dim$lat$vals
 gt <- as.Date(g$dim$time$vals, origin = "1800-01-01")
@@ -33,6 +38,9 @@ R <- sapply(yg, function(y) sum(mm[gy == y & gm %in% 6:9]))
 N <- length(R)
 cat("N =", N, " mean", round(mean(R)), "mm, sd", round(sd(R)), "\n")
 # ---- models: each fit(train_t, train_y) returns a predictor function of t
+# Vier Modelle, jedes lernt aus Trainingsjahren und liefert eine Vorhersagefunktion: M1 linearer
+# Trend, M2 Trend plus Sinus (Periode 60-100), M3 Trend plus Sprung (Jahr 1930-1990 gesucht), M4
+# Trend mit Knick (Jahr gesucht).
 fitlm <- function(X, y) {
   co <- qr.solve(X, y)
   co
@@ -52,6 +60,7 @@ f2 <- function(t, y, Ps = 60:100) {
   }
   function(tn) best$co[1] + best$co[2]*tn + best$co[3]*cos(best$w0*tn) + best$co[4]*sin(best$w0*tn)
 }
+# Kandidatenjahre für Sprung und Knick; mindestens 10 Trainingsjahre auf jeder Seite.
 cs <- 1930:1990
 ok_c <- function(t) cs[cs >= min(t) + 10 & cs <= max(t) - 10]   # candidate break years need >= 10 training years on each side
 f3 <- function(t, y) {
@@ -75,7 +84,11 @@ f4 <- function(t, y) {
   function(tn) best$co[1] + best$co[2]*tn + best$co[3]*pmax(tn - best$c0, 0)
 }
 fl <- list(M1_linear = f1, M2_sinus = f2, M3_step = f3, M4_broken = f4)
+# Ausgaben auch in q9_log.txt.
 sink(here::here("sahara", "out", "q9_log.txt"), split = TRUE)
+# Q9a: Blockweise Kreuzvalidierung in 6 Blöcken (je Block weglassen, aus dem Rest lernen, Block
+# vorhersagen). Kleinster Fehler (RMSE) gewinnt. "Oszillation bevorzugt" nur, wenn M2 mindestens 5 %
+# besser ist als das beste andere Modell.
 cat("=== Q9a blocked CV (6 blocks) ===\n")
 blk <- rep(1:6, times = c(20, 20, 20, 20, 20, 19))
 cv <- sapply(fl, function(f) {
@@ -93,6 +106,8 @@ cat(sprintf("CV-RMSE M2 %.1f vs best other %.1f -> ratio %.3f\n", cv[2], best_ot
 Q9a <- if (cv[2] < .95*best_other) "oscillation favoured" else if (min(cv[3:4]) < .95*min(cv[c(1,
     2)]) ) "step/break favoured" else "not distinguishable"
 cat("Q9a verdict:", Q9a, "\n")
+# Q9b: Vorwärts-Vorhersage: bis 1960 bzw. 1980 lernen, danach vorhersagen. Skill gegenüber dem
+# Mittelwert.
 cat("\n=== Q9b forward out-of-sample ===\n")
 fw <- NULL
 for (cut in c(1960, 1980)) {
@@ -112,6 +127,10 @@ Q9b <- all(sapply(c(1960, 1980), function(cu) {
   s$skill_vs_mean[s$model == "M2_sinus"] > 0 && s$rmse[s$model == "M2_sinus"] < min(s$rmse[s$model != "M2_sinus"])
 }))
 cat("Q9b verdict (M2 skill > 0 and best in both splits):", Q9b, "\n")
+# Q9c: Look-elsewhere. Maximaler AIC-Gewinn des Sinus über alle Perioden gegen drei Rauschmodelle:
+# ARFIMA (Langzeitgedächtnis, d aus Spektralschätzung GPH), Sprung plus AR(1) und Knick plus AR(1).
+# Zufallsreihen, die einen Sprung oder Knick enthalten, aber keine Schwingung, können einen Sinus
+# vortäuschen.
 cat("\n=== Q9c look-elsewhere, max AIC gain of sinus (P 60-100, step 2.5) ===\n")
 Pg <- seq(60, 100, by = 2.5)
 mxg <- function(y, t = yg) {
@@ -168,6 +187,8 @@ pv <- sapply(nulls, function(g) {
 print(round(pv, 3))
 Q9c <- all(pv < .05)
 cat("Q9c verdict (p < 0.05 against all three):", Q9c, "\n")
+# Q9d: Wie genau ist die Periode bestimmt? Profil-Intervall und Block-Bootstrap (10-Jahre-Blöcke).
+# "Bestimmt" nur, wenn beide Intervalle in 65-90 Jahren liegen.
 cat("\n=== Q9d period uncertainty ===\n")
 Pp <- 60:150
 gn <- sapply(Pp, function(P) {
@@ -201,6 +222,8 @@ cat(sprintf("block bootstrap (10-yr blocks) period within 60-100: median %d, 2.5
     median(bs), quantile(bs, .025), quantile(bs, .975), 100*mean(bs %in% c(60, 100))))
 Q9d <- min(Pp[ok]) >= 65 && max(Pp[ok]) <= 90 && quantile(bs, .025) >= 65 && quantile(bs, .975) <= 90
 cat("Q9d verdict (both intervals inside 65-90):", Q9d, "\n")
+# Gesamturteil nach der Vorabregel (Ergänzung 4): 0 gescheiterte Prüfungen = gestützt, mindestens 2
+# = nicht vom Regimewechsel unterscheidbar.
 nfail <- sum(c(Q9a != "oscillation favoured", !Q9b, !Q9c))
 cat(sprintf("\nOverall (Addition 4 decision rule): fails among Q9a, Q9b, Q9c = %d -> %s\n", nfail,
     if (nfail == 0) "supported" else if (nfail >= 2) "not distinguishable from a regime change" else "hint, unchanged"))

@@ -5,11 +5,15 @@
 # Erzeugt: out/q5_vegetation.csv; out/q5_series.csv; out/ndvi_fig.png
 # Vorher auszuführen: nichts (läuft allein), muss aber VOR 105 laufen
 # ------------------------------------------------------------------------------------
+# Schutzzeile: Die NDVI-Datei (Vegetationsindex, MODIS, NASA AppEEARS) muss in sahara/data/ndvi
+# liegen. Diese Daten sind nicht öffentlich im Fork, nur im privaten Repository.
 for (f in c("data/ndvi/sahara-ndvi-augsep-MOD13A3-061-results.csv")) if (!file.exists(here::here("sahara", f))) stop("Datei fehlt: ", f, " -- ", switch(f, "data/ndvi/sahara-ndvi-augsep-MOD13A3-061-results.csv" = "NDVI-Datei aus dem privaten Repo (daten/) nach data/ndvi/ kopieren"))
 suppressMessages({
   library(ncdf4)
 })
 set.seed(2026)
+# Hilfsfunktionen: Trägheit (ar1), Trend mit Intervall (trend_ci) und Korrelation mit effektiver
+# Stichprobe (corr_ne), wie in 100.
 ar1 <- function(x) {
   x <- x - mean(x)
   sum(x[-1]*x[-length(x)])/sum(x^2)
@@ -33,25 +37,31 @@ corr_ne <- function(x, y) {
   tt <- r*sqrt((ne - 2)/(1 - r^2))
   c(r = r, n_eff = ne, p = 2*pt(-abs(tt), ne - 2))
 }
+# Q5: Wird die Sahara grüner? NDVI (Vegetationsindex) August und September, 741 Punkte, 2001-2025.
 d <- read.csv(here::here("sahara", "data", "ndvi", "sahara-ndvi-augsep-MOD13A3-061-results.csv"), check.names = FALSE)
 nm <- grep("_1_km_monthly_NDVI$", names(d), value = TRUE)
 d$ndvi <- d[[nm]]
 cat("rows", nrow(d), " points", length(unique(d$ID)), " NDVI range", range(d$ndvi, na.rm = TRUE),
     " NA", sum(is.na(d$ndvi)), " fill(<= -0.2)", sum(d$ndvi <= -0.2, na.rm = TRUE), "\n")
+# Ungültige Werte (fehlend oder unter -0,2) entfernen.
 d$ndvi[is.na(d$ndvi) | d$ndvi <= -0.2] <- NA
 d$year <- as.integer(substr(d$Date, 1, 4))
 d$mon <- as.integer(substr(d$Date, 6, 7))
 pts <- unique(d[, c("ID", "Latitude", "Longitude")])
 yrs <- 2001:2025
+# Nur Punkte mit mindestens 80 % gültigen Werten.
 ok <- tapply(!is.na(d$ndvi), d$ID, mean)
 valid <- names(ok)[ok >= 0.8]
 cat("valid points (>=80% of 50 values):", length(valid), "of", length(ok), "\n")
 d <- d[d$ID %in% valid, ]
+# Tabelle Punkt mal Jahr (Jahresmittel von August und September).
 idx <- tapply(d$ndvi, list(d$ID, d$year), mean, na.rm = TRUE)   # point x year
 idx[is.nan(idx)] <- NA
 lat <- setNames(pts$Latitude, pts$ID)[rownames(idx)]
+# Zwei Breitenbänder: Sahel (12-18 N) und südliche Sahara (18-24 N).
 boxes <- list("SAHEL-V" = c(12, 18), "SSAH-V" = c(18, 24))
 # CHIRPS JJAS rain of the same boxes
+# Regen Juni-September derselben Bänder aus CHIRPS, für den Vergleich mit dem NDVI.
 nc <- nc_open(here::here("sahara", "data", "chirps_sahara.nc"))
 P <- ncvar_get(nc, "precip")
 lon <- nc$dim$longitude$vals
@@ -71,6 +81,9 @@ rain <- function(lo, hi) {
 }
 res <- NULL
 series <- data.frame(year = yrs)
+# Je Band: Mittel und Median des NDVI, Trend mit 95-%-Intervall, Anteil der Punkte mit steigendem
+# Trend, Korrelation mit dem Regen (roh und ohne Trend). Ergrünung "supported", wenn die Untergrenze
+# des Intervalls über 0 liegt.
 for (b in names(boxes)) {
   s <- boxes[[b]]
   sel <- lat >= s[1] & lat <= s[2]
@@ -112,6 +125,7 @@ write.csv(res, here::here("sahara", "out", "q5_vegetation.csv"), row.names = FAL
 write.csv(series, here::here("sahara", "out", "q5_series.csv"), row.names = FALSE)
 cat("\nBox series (mean Aug/Sep NDVI):\n")
 print(round(series[, c("year", "SAHEL-V", "SSAH-V")], 3))
+# Abbildung: NDVI (schwarz) gegen Regen (blau).
 png(here::here("sahara", "out", "ndvi_fig.png"), 1800, 1000, res = 200)
 par(mar = c(3, 4, 2, 4))
 plot(yrs, series[["SAHEL-V"]], type = "b", pch = 16, ylab = "mean NDVI Aug/Sep", xlab = "",

@@ -9,10 +9,14 @@
 # Erzeugt: out/records.rds
 # Vorher auszuführen: keine
 # ------------------------------------------------------------------------------------
+# Ordner coral_test (über here, der Arbeitsordner spielt keine Rolle) und Unterordner data.
 base <- paste0(here::here("coral_test"), "/")   # Ordner coral_test; der Arbeitsordner ist egal (Paket here)
 d <- paste0(base, "data/")
+# Hilfsfunktion: eine NOAA-Textdatei lesen (Tabulator-getrennt, Zeilen mit # sind Kommentar, -999
+# usw. heißt "fehlt").
 rd <- function(f, ...) read.table(paste0(d, f), header = TRUE, sep = "\t", comment.char = "#",
     na.strings = c("NA", "-999", "-99.9"), quote = "", fill = TRUE, ...)
+# Hilfsfunktion: Monatswerte zu Jahresmitteln, nur wenn mindestens minn Werte im Jahr vorliegen.
 ann <- function(t, x, minn = 1, yr = floor(t)) {   # annual mean by calendar year, minn obs required
   ok <- is.finite(x) & is.finite(t)
   yr <- yr[ok]
@@ -22,6 +26,12 @@ ann <- function(t, x, minn = 1, yr = floor(t)) {   # annual mean by calendar yea
   m <- m[n >= minn]
   data.frame(year = as.integer(names(m)), x = as.numeric(m))
 }
+# R sammelt alle Reihen. add() trägt eine Reihe mit Name, Ort, Messgröße, Vorzeichen (sgn) und
+# Herkunft ein.
+# Das Vorzeichen -1 dreht Größen um, die bei Wärme sinken (d18O, Sr/Ca), damit "oben = warm" für
+# alle gilt.
+# indep = TRUE: unabhängige Einzelmessung; FALSE: abgeleitet oder mit anderen Reihen geteilt (zählt
+# im Test nicht als eigener Beleg).
 R <- list()
 add <- function(name, df, site, var, unit, sgn, yrconv, indep, note = "") {
   df <- df[is.finite(df$x), ]
@@ -31,6 +41,8 @@ add <- function(name, df, site, var, unit, sgn, yrconv, indep, note = "") {
       yrconv = yrconv, indep = indep, note = note)
 }
 # Hon Tre monthly -> calendar-year mean
+# Es folgt Reihe um Reihe: Hon Tre (Vietnam), Fiji, Neukaledonien, Rarotonga, Dry Tortugas, Ryukyu,
+# ENSO-Rekonstruktionen. Jeweils: Datei lesen, auf Jahresmittel bringen, eintragen.
 x <- rd("goodkin2021-tn-sst-month-noaa.txt")
 a <- ann(x[[1]], x[[3]], 10)
 add("HonTre_SST", a, "HonTre", "Sr/Ca SST (annual mean of monthly)", "degC", 1, "calendar year Jan-Dec", TRUE)
@@ -94,6 +106,8 @@ x <- rd("tierney2015sst-epacific-noaa.txt")
 add("Tierney_EPac", data.frame(year = x[[1]], x = x[[2]]), "composite",
     "E Pacific coral SST composite", "degC anom", 1, "Apr-Mar", FALSE, "reuses corals")
 # comparison series
+# Vergleichsreihen ohne Korallen: Zentralengland-Temperatur (CET, ab 1659), PAGES2k (globale
+# Temperatur seit 1000) und ERSSTv6 global.
 x <- read.table(paste0(base, "data/HadCET_meantemp_monthly_totals.txt"), skip = 5, header = FALSE,
     fill = TRUE)
 x <- x[x[[1]] >= 1659 & x[[1]] <= 2025, ]
@@ -112,7 +126,10 @@ a <- tapply(g$ersst[g$year <= 2025], g$year[g$year <= 2025], mean)
 add("ERSSTv6_global", data.frame(year = as.integer(names(a)), x = as.numeric(a)), "global",
     "ERSSTv6 global mean SST anomaly", "degC", 1, "calendar year", FALSE, "comparison")
 # sunspots
+# Sonnenfleckenzahlen (SILSO, Monatsmittel) einlesen und benennen.
 s <- read.table(paste0(base, "data/silso_monthly.csv"), sep = ";", header = FALSE)
 names(s) <- c("y", "m", "t", "sn", "sd", "n", "def")
+# Alles in out/records.rds speichern. Die nächsten Skripte (A2_run, A2_post, regional 11) lesen
+# diese Datei.
 saveRDS(list(R = R, sun = s), paste0(base, "out/records.rds"))
 for (r in R) cat(sprintf("%-18s %4d-%4d n=%d\n", r$name, min(r$df$year), max(r$df$year), nrow(r$df)))

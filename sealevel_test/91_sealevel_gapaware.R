@@ -8,11 +8,15 @@
 #          out/sealevel_P3b_phase_gapaware.csv
 # Vorher auszuführen: keine
 # ------------------------------------------------------------------------------------
+# Fester Zufallsstart.
 set.seed(2026)
+# Dieselben Pegeldaten wie Skript 90, aber diesmal mit allen Jahren, ohne Lücken aufzufüllen
+# ("gap-aware" = Lücken werden berücksichtigt statt überbrückt).
 ps <- read.csv(here::here("sealevel_test", "data", "psmsl_rlr_annual.csv"))
 ps <- ps[ps$year <= 2025, ]
 Sst <- split(ps, ps$station)
 S <- lapply(Sst, function(d) list(t = d$year, y = d$rlr_mm))
+# Mittelmeer-Sammelreihe und Mittelmeer-Temperatur wie in Skript 90.
 med <- do.call(rbind, lapply(c("TRIESTE", "GENOVA", "MARSEILLE"), function(n) {
   d <- Sst[[n]]
   data.frame(year = d$year, anom = d$rlr_mm - mean(d$rlr_mm[d$year >= 1890 & d$year <= 2020]))
@@ -25,23 +29,29 @@ rg <- rg[rg$year <= 2025, ]
 mt <- tapply(rg$MED, rg$year, mean)
 S$MED_SST_ERSST <- list(t = as.integer(names(mt)), y = as.numeric(mt))
 per <- 60:100
+# Entwurfsmatrix: Trend zweiten Grades, optional Sinus und Kosinus der Periode P.
 dm <- function(t, P = NULL) {
   x <- (t - 1988)/100
   cbind(1, x, x^2, if (!is.null(P)) cbind(sin(2*pi*t/P), cos(2*pi*t/P)))
 }
+# Restquadratsumme einer Anpassung (Maß für die Güte).
 rss <- function(X, y) sum(lm.fit(X, y)$residuals^2)
+# Scan der Perioden 60-100: bester Sinus und sein AIC-Gewinn gegenüber nur Trend.
 scan <- function(y, t) {
   r0 <- rss(dm(t), y)
   g <- sapply(per, function(P) length(y)*log(r0/rss(dm(t, P), y)) - 6)
   j <- which.max(g)
   c(P = per[j], dAIC = g[j])
 }
+# Trägheit (AR(1)) nur aus Paaren direkt aufeinanderfolgender Jahre, weil die Reihen Lücken haben.
 phi_of <- function(y, t) {
   f <- lm.fit(dm(t), y)
   r <- f$residuals
   k <- which(diff(t) == 1)
   sum(r[k]*r[k+1])/sum(r[c(k, k+1)]^2)*2
 }   # lag-1 over adjacent observed years
+# Zufallsreihen (Trend plus AR(1)-Rauschen), die an genau denselben Jahren Werte haben wie die echte
+# Reihe. Gleiche Lücken = fairer Vergleich.
 surr <- function(y, t, nsim, FUN) {
   f <- lm.fit(dm(t), y)
   mu <- as.numeric(dm(t) %*% f$coefficients)
@@ -55,6 +65,7 @@ surr <- function(y, t, nsim, FUN) {
     FUN(mu + e)
   })
 }
+# P1b: Linie bei 60-100 Jahren, Rauschtest mit 300 Zufallsreihen.
 P1 <- do.call(rbind, lapply(names(S), function(n) {
   y <- S[[n]]$y
   t <- S[[n]]$t
@@ -69,6 +80,7 @@ P1 <- do.call(rbind, lapply(names(S), function(n) {
 cat("== P1b gap-aware: line at 60-100 yr ==\n")
 print(P1, row.names = FALSE)
 write.csv(P1, here::here("sealevel_test", "out", "sealevel_P1b_line_gapaware.csv"), row.names = FALSE)
+# Skill der Vorhersage nach dem Stichjahr (siehe Skript 90).
 sk <- function(y, t, Y) {
   tr <- t <= Y
   s <- scan(y[tr], t[tr])
@@ -79,6 +91,7 @@ sk <- function(y, t, Y) {
   f1 <- as.numeric(dm(t[!tr], P) %*% c1)
   c(1 - sum((y[!tr] - f1)^2)/sum((y[!tr] - f0)^2), P)
 }
+# P2b: Vorhersagetest mit Stichjahren 1900, 1950, 1975, Rauschvergleich mit 150 Zufallsreihen.
 P2 <- list()
 for (n in setdiff(names(S), "MED_SST_ERSST")) {
   y <- S[[n]]$y
@@ -110,6 +123,8 @@ P2 <- do.call(rbind, P2)
 write.csv(P2, here::here("sealevel_test", "out", "sealevel_P2b_forecast_gapaware.csv"), row.names = FALSE)
 cat("\nforecast value (skill > null95 at >= 2 usable cut-offs):\n")
 print(tapply(P2$skill > P2$null95, P2$series, function(z) length(z) >= 2 && sum(z) >= 2))
+# P3b: Phase bei 75 Jahren für alle gültigen Jahre. In pf() sind die beiden ersten X-Zeilen
+# Überbleibsel; die dritte (cbind(1, ...)) gilt.
 Pfix <- 75
 w <- 2*pi/Pfix
 wrap <- function(d) ((d + Pfix/2) %% Pfix) - Pfix/2
@@ -125,6 +140,7 @@ pf <- function(y, t) {
   f <- lm.fit(X, y)
   list(cf = f$coefficients, res = f$residuals, X = X)
 }
+# Bootstrap in 5-Jahre-Blöcken für das 95-%-Intervall des letzten Maximums.
 P3 <- do.call(rbind, lapply(names(S), function(n) {
   k <- S[[n]]$t >= 1850
   t <- S[[n]]$t[k]

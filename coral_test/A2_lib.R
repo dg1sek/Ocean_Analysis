@@ -1,10 +1,15 @@
 # A2_lib.R : functions
 base <- paste0(here::here("coral_test"), "/")   # Ordner coral_test; der Arbeitsordner ist egal (Paket here)
+# Feste Testperioden: 18,613 Jahre (Mondknoten-Zyklus, Bezugsjahr 2006) und 22 Jahre (Hale-Zyklus
+# der Sonne, Bezugsjahr 2000).
 P_NODAL <- 18.613
 T0_NODAL <- 2006.0
 P_SIN <- 22.0
 T0_SIN <- 2000.0
+# Gitter der Perioden 15 bis 25 Jahre in Schritten von 0,1 für die Suche nach der besten Periode.
 PGRID <- seq(15, 25, by = 0.1)
+# Vorbehandlung: Langsames (über etwa 100 Jahre) mit LOESS abziehen und auf Mittel 0, Streuung 1
+# normieren.
 pretreat <- function(x, years) {            # LOESS ~100 yr span removed, standardised
   N <- length(x)
   sp <- min(1, 100 / N)
@@ -12,6 +17,8 @@ pretreat <- function(x, years) {            # LOESS ~100 yr span removed, standa
   r <- x - fitted(fit)
   (r - mean(r)) / sd(r)
 }
+# Bandpass 15 bis 25 Jahre mit FFT: alle Frequenzen außerhalb abschneiden, an den Rändern weich
+# (Kosinus-Rampen), damit keine künstlichen Schwingungen entstehen.
 bandpass <- function(x, lo = 15, hi = 25, ramp = 0.2) {   # FFT mask, cosine ramps in frequency
   n <- length(x)
   nf <- 2^ceiling(log2(2 * n))
@@ -29,6 +36,8 @@ bandpass <- function(x, lo = 15, hi = 25, ramp = 0.2) {   # FFT mask, cosine ram
   w[uw] <- 0.5 * (1 + cos(pi * (af[uw] - f2) / (f2 * ramp)))
   Re(fft(fft(xp) * w, inverse = TRUE) / nf)[1:n]
 }
+# Quadratur-Komponente (um eine Viertelperiode verschoben) per Hilbert-Transformation. Damit lässt
+# sich die Phase eindeutig bestimmen.
 hilbert_q <- function(x) {                  # quadrature component
   n <- length(x)
   nf <- 2^ceiling(log2(2 * n))
@@ -39,6 +48,8 @@ hilbert_q <- function(x) {                  # quadrature component
   h[nf / 2 + 1] <- 1
   Im(fft(X * h, inverse = TRUE) / nf)[1:n]
 }
+# Periodogramm: wie viel Leistung steckt bei welcher Frequenz (mit Taper an den Rändern und
+# Auffüllen mit Nullen).
 pgram <- function(x, pad = 4) {
   n <- length(x)
   nf <- n * pad
@@ -47,15 +58,20 @@ pgram <- function(x, pad = 4) {
   k <- 1:(nf / 2)
   list(f = k / nf, p = (Mod(X[k + 1])^2) / sum(w^2))
 }
+# Rauschmodell AR(1) an die Reihe anpassen (phi = Trägheit, s2 = Streuung der Zufallsanstöße).
 ar1_fit <- function(x) {
   a <- ar.yw(x, aic = FALSE, order.max = 1)
   list(phi = min(0.99, max(-0.5, a$ar[1])), s2 = a$var.pred)
 }
+# Eine Zufallsreihe mit diesem Rauschmodell erzeugen. Sie dient als Vergleich ("wie sähe es ohne
+# echtes Signal aus?").
 ar1_sim <- function(n, fit) {
   e <- rnorm(n + 100, 0, sqrt(fit$s2))
   as.numeric(stats::filter(e, fit$phi, method = "recursive"))[101:(n + 100)]
 }
 # LS at fixed period P with reference t0: returns amplitude and phase (peak offset in rad)
+# Kleinste Quadrate bei fester Periode P: liefert Amplitude und Phase (wann liegt das Maximum, in
+# Bogenmaß).
 ls_phase <- function(t, y, P, t0) {
   th <- 2 * pi * (t - t0) / P
   cc <- cos(th)
@@ -65,12 +81,16 @@ ls_phase <- function(t, y, P, t0) {
   c(amp = sqrt(sum(co^2)), ph = atan2(co[2], co[1]))
 }
 # LS against Hale series h and quadrature hq
+# Dasselbe gegen die Hale-Sonnenreihe und ihre Quadratur: Wie stark und mit welcher Phase folgt die
+# Reihe dem Sonnenzyklus?
 ls_hale <- function(y, h, hq) {
   M <- matrix(c(sum(h * h), sum(h * hq), sum(h * hq), sum(hq * hq)), 2)
   co <- solve(M, c(sum(y * h), sum(y * hq)))
   c(amp = sqrt(sum(co^2)), ph = atan2(co[2], co[1]))
 }
 # best period (grid) in window
+# Beste Periode im Fenster: für jede Periode des Gitters Sinus und Kosinus anpassen, die Periode mit
+# der größten Amplitude nehmen.
 best_period <- function(t, y) {
   t <- t - mean(t)
   y <- y - mean(y)
@@ -89,18 +109,25 @@ best_period <- function(t, y) {
   j <- which.max(amp)
   c(P = PGRID[j], amp = amp[j])
 }
+# Kreisstatistik für Phasen: R nahe 1 = alle Phasen zeigen in dieselbe Richtung, R nahe 0 = Phasen
+# liegen verstreut.
 circR <- function(ph) Mod(mean(exp(1i * ph)))
 circmean <- function(ph) Arg(mean(exp(1i * ph)))
+# Rayleigh-Test: p-Wert dafür, dass Phasen mit dieser Bündelung bei reinem Zufall vorkommen.
 rayleigh_p <- function(ph) {
   n <- length(ph)
   R <- n * circR(ph)
   min(1, exp(sqrt(1 + 4 * n + 4 * (n^2 - R^2)) - (1 + 2 * n)))
 }
 # Hale signed sunspot series (annual, band-passed + quadrature), from SILSO monthly
+# Baut die Hale-Reihe: Sonnenflecken mit wechselndem Vorzeichen von Zyklus zu Zyklus, danach
+# Bandpass und Quadratur.
 build_hale <- function(s) {
   s <- s[s$sn >= 0, ]
   sm <- stats::filter(s$sn, rep(1 / 13, 13), sides = 2)
   tt <- s$t
+  # Zyklusminima suchen: tiefster geglätteter Wert innerhalb von plus/minus 5 Jahren; zu nahe Minima
+  # (unter 8 Jahre) zusammenführen.
   cand <- which(!is.na(sm))
   # cycle minima: lowest smoothed value in each window of +-5 yr, kept if local minimum there
   mins <- c()
@@ -119,6 +146,8 @@ build_hale <- function(s) {
   yrs <- 1749:2025
   sn <- tapply(s$sn, floor(s$t), mean)[as.character(yrs)]
   # cycle index by time: cycle k begins at minimum mt[k]; sign alternates; cycle starting at 1755.2 (cycle 1) = +1
+  # Jedem Jahr seine Zyklusnummer zuordnen; Zyklus 1 (ab 1755,2) bekommt das Vorzeichen +1, dann
+  # wechselt es.
   idx <- findInterval(yrs + 0.5, mt)              # 0 = before first min (cycle 0)
   c1 <- which.min(abs(mt - 1755.2))
   sign <- ifelse((idx - c1) %% 2 == 0, 1, -1)
@@ -127,6 +156,8 @@ build_hale <- function(s) {
   list(years = yrs, signed = hs, h = hb, hq = hilbert_q(hb), minima = mt)
 }
 # all statistics of a pretreated series xs on years yrs
+# Alle Kennzahlen einer vorbehandelten Reihe: in 100-Jahre-Fenstern (Schritt 10) die Phase bei 18,6,
+# 22 Jahren und der Hale-Reihe, dazu die beste Periode.
 stat_all <- function(xs, yrs, hale, win = 100, step = 10) {
   y <- bandpass(xs)
   N <- length(y)
@@ -157,14 +188,17 @@ stat_all <- function(xs, yrs, hale, win = 100, step = 10) {
     ba <- c(ba, b[2])
     cen <- c(cen, mean(t))
   }
+  # R-Wert (Bündelung) der Phasen über alle Fenster.
   rb <- function(p) if (sum(!is.na(p)) >= 3) circR(p[!is.na(p)]) else NA
   # full-record phases
+  # Phasen über die ganze Reihe.
   fN <- ls_phase(yrs, y, P_NODAL, T0_NODAL)
   fS <- ls_phase(yrs, y, P_SIN, T0_SIN)
   k <- match(yrs, hale$years)
   ok <- !is.na(k)
   fH <- if (sum(ok) > 60) ls_hale(y[ok], hale$h[k[ok]], hale$hq[k[ok]]) else c(amp = NA, ph = NA)
   # lagged correlation with Hale series (record lags sunspots by L)
+  # Verzögerte Korrelation mit der Hale-Reihe (die Messreihe läuft um L = 0 bis 5 Jahre hinterher).
   r <- rep(NA, 6)
   if (sum(ok) > 60) for (L in 0:5) {
     hh <- hale$h

@@ -8,6 +8,7 @@
 # Erzeugt: out/step1_*.csv; out/step1_fig_trend_vs_warmth.png; out/step1_fig_quantiles.png
 # Vorher auszuführen: regional_test/00_download_ersst.R
 # ------------------------------------------------------------------------------------
+# terra liest die ERSST-Datei. fe() nimmt den ersten Pfad, der existiert.
 suppressMessages(library(terra))
 fe <- function(...) {
   p <- c(...)
@@ -18,8 +19,10 @@ ERSST <- fe(here::here("thermostat_test", "data", "ersst.v6.sst.mnmean.nc"),
     here::here("regional", "data", "ersst.v6.sst.mnmean.nc"),
     here::here("followup", "data", "ersst.v6.sst.mnmean.nc"),
     here::here("regional_test", "data", "ersst.v6.sst.mnmean.nc"))
+# Schutzzeile: ohne ERSST-Datei Abbruch mit Hinweis zum Download.
 if (is.na(ERSST)) stop("ERSSTv6 file not found; run regional_test/00_download_ersst.R")
 dir.create(here::here("thermostat_test", "out"), showWarnings = FALSE)
+# Fester Zufallsstart (Datum der Vorabfestlegung).
 set.seed(20261126)
 r <- tryCatch(rast(ERSST, subds = "sst"),
     error = function(e) tryCatch(rast(ERSST), error = function(e2) rast_nc(ERSST, "sst")))
@@ -31,20 +34,27 @@ S <- values(r)
 S[S < -5 | S > 45] <- NA
 xy <- xyFromCell(r, 1:ncell(r))
 lat <- xy[, 2]
+# Nur die Tropen und Randtropen: Zellen zwischen 30 S und 30 N. w = cos(Breite) ist das
+# Flächengewicht.
 keep <- abs(lat) <= 30
 S <- S[keep, ]
 lat <- lat[keep]
 w <- cos(lat * pi / 180)
 cat(sprintf("Tropical cells (|lat|<=30): %d, months %d (%d-%d)\n", nrow(S), n, min(yr), max(yr)))
+# Drei Zeiträume (P1 1950-2025, P2 1980-2025, P3 1950-2019). BASEN = wie viele Anfangsjahre die
+# "Startwärme" jeder Zelle bestimmen.
+# NB = 1000 Bootstrap-Ziehungen in Blöcken von BL = 5 Jahren.
 PER <- list(P1 = c(1950, 2025), P2 = c(1980, 2025), P3 = c(1950, 2019))
 BASEN <- c(P1 = 30, P2 = 20, P3 = 30)
 NB <- 1000
 BL <- 5
+# Gewichtetes Quantil (z.B. der Wert, unter dem 90 % der Meeresfläche liegen).
 wq <- function(x, w, p) {
   o <- order(x)
   cw <- cumsum(w[o]) / sum(w[o])
   x[o][vapply(p, function(pp) which(cw >= pp)[1], 1L)]
 }
+# Steigung (Trend je Jahr) für viele Zellen auf einmal; slope1() dasselbe für eine einzelne Reihe.
 slope_vec <- function(Y, tt) {
   tc <- tt - mean(tt)
   as.numeric((Y - rowMeans(Y)) %*% tc) / sum(tc^2)
@@ -53,17 +63,22 @@ slope1 <- function(y, tt) {
   tc <- tt - mean(tt)
   sum((y - mean(y)) * tc) / sum(tc^2)
 }
+# Ziehung für den Bootstrap: Jahre in Blöcken von 5 Jahren zufällig neu zusammensetzen. Das erhält
+# die Trägheit der Reihen.
 block_idx <- function(ny, bl) {
   nb <- ceiling(ny / bl)
   st <- sample.int(ny - bl + 1, nb, replace = TRUE)
   (rep(st, each = bl) + rep(0:(bl - 1), nb))[1:ny]
 }
+# Flächengewichteter Mittelwert je Gruppe.
 wmean_by <- function(x, w, g) tapply(x * w, g, sum) / tapply(w, g, sum)
 out_bins <- list()
 out_sum <- list()
 out_q <- list()
 out_thr <- list()
+# Schwellen 27, 28, 29, 30 Grad C: Welcher Flächenanteil der Tropen ist wärmer als die Schwelle?
 thrs <- c(27, 28, 29, 30)
+# Hauptschleife über die drei Zeiträume.
 for (pn in names(PER)) {
   y0 <- PER[[pn]][1]
   y1 <- PER[[pn]][2]
@@ -71,19 +86,28 @@ for (pn in names(PER)) {
   ny <- length(yrs)
   sel <- yr >= y0 & yr <= y1
   Ssel <- S[, sel]
+  # Nur Zellen, die in jedem Monat des Zeitraums Werte haben.
   ok <- rowSums(is.na(Ssel)) == 0                        # cell has all months in the period
+  # Jahresmittel je Zelle (Matrix Zellen mal Jahre).
   A <- t(vapply(yrs, function(y) rowMeans(S[, yr == y, drop = FALSE]),
       numeric(nrow(S))))  # years x cells (annual means)
   A <- t(A)[ok, , drop = FALSE]
   wk <- w[ok]
   cat(sprintf("\n== %s %d-%d: %d valid cells ==\n", pn, y0, y1, nrow(A)))
+  # Startwärme (pred): mittlere Temperatur der ersten Jahre des Zeitraums. tr = Trend der Zelle in K
+  # je Jahrzehnt.
   pred <- rowMeans(A[, 1:BASEN[pn]])                      # warmth predictor: mean SST of the first years of the period
   tr <- slope_vec(A, yrs) * 10                            # K per decade
   # --- A1 bins, A2 slope ----
+  # Frage der Studie (Thermostat-Hypothese): Erwärmen sich die wärmsten Zellen langsamer als die
+  # kühleren? Dazu die Zellen nach Startwärme in 1-Grad-Klassen einteilen und den mittleren Trend je
+  # Klasse berechnen (A1).
   bin <- cut(pred, breaks = seq(floor(min(pred)), ceiling(max(pred)), 1), include.lowest = TRUE)
   b1 <- wmean_by(tr, wk, bin)
   nb_cell <- table(bin)
   hi <- pred >= 27
+  # A2: Steigung "Trend gegen Startwärme" nur für Zellen ab 27 Grad. Negativ würde eine Obergrenze
+  # andeuten.
   a2 <- function(trv, idx = seq_along(trv)) {
     h <- hi[idx]
     ww <- wk[idx][h]
@@ -96,6 +120,8 @@ for (pn in names(PER)) {
   bs_a2 <- numeric(NB)
   bs_bin <- matrix(NA, NB, length(b1), dimnames = list(NULL, names(b1)))
   # --- B quantiles and thresholds per year (pooled monthly SST, area-weighted) ----
+  # B: Quantile (Median, 90 %, 99 %) und Flächenanteile über den Schwellen für jedes Jahr, aus allen
+  # Monatswerten gepoolt.
   Q <- t(vapply(yrs, function(y) {
     v <- S[, yr == y, drop = FALSE]
     ww <- rep(w, ncol(v))
@@ -104,11 +130,14 @@ for (pn in names(PER)) {
     c(wq(v[k], ww[k], c(.5, .9, .99)), vapply(thrs, function(th) sum(ww[k][v[k] > th]) / sum(ww[k]), 1))
   }, numeric(7)))
   colnames(Q) <- c("q50", "q90", "q99", paste0("frac", thrs))
+  # B1: Trend des 99-%-Quantils minus Trend des Medians. Erwärmen sich die heißesten Stellen weniger
+  # als der Durchschnitt, wäre er negativ.
   b1_obs <- slope1(Q[, "q99"], yrs) * 10 - slope1(Q[, "q50"], yrs) * 10
   b1b_obs <- slope1(Q[, "q90"], yrs) * 10 - slope1(Q[, "q50"], yrs) * 10
   bs_b1 <- numeric(NB)
   bs_b1b <- numeric(NB)
   bs_fr <- matrix(NA, NB, length(thrs))
+  # Bootstrap: Jahre neu ziehen, alle Kennzahlen neu berechnen. Daraus die 95-%-Intervalle.
   for (b in 1:NB) {
     ix <- block_idx(ny, BL)
     tt <- yrs[ix]
@@ -119,6 +148,7 @@ for (pn in names(PER)) {
     bs_b1b[b] <- (slope1(Q[ix, "q90"], tt) - slope1(Q[ix, "q50"], tt)) * 10
     for (j in seq_along(thrs)) bs_fr[b, j] <- slope1(Q[ix, paste0("frac", thrs[j])], tt) * 10
   }
+  # 95-%-Intervall aus den 1000 Wiederholungen.
   ci <- function(x) quantile(x, c(.025, .975), na.rm = TRUE)
   out_bins[[pn]] <- data.frame(period = pn, bin = names(b1), ncell = as.integer(nb_cell),
       trend = as.numeric(b1),
@@ -142,6 +172,8 @@ for (pn in names(PER)) {
   cat("\nArea fraction above threshold (mean, trend per decade, 95% CI):\n")
   print(out_thr[[pn]][, -1], digits = 3, row.names = FALSE)
 }
+# Ergebnistabellen speichern, danach zwei Abbildungen (Trend gegen Startwärme; Quantile und
+# Flächenanteile).
 for (nm in c("bins", "sum", "q", "thr")) write.csv(do.call(rbind, get(paste0("out_", nm))),
     sprintf(here::here("thermostat_test", "out", "step1_%s.csv"), nm), row.names = FALSE)
 # --- figures ----

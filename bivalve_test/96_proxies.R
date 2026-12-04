@@ -7,17 +7,24 @@
 # Erzeugt: out/proxies_C1_line.csv; out/proxies_C2_phase.csv; out/proxies_fig.png
 # Vorher auszuführen: keine
 # ------------------------------------------------------------------------------------
+# Alfs Funktionen (sin_scan, null_scan) laden.
 source(here::here("bivalve_test", "R", "alf_tools.R"))
+# Fester Zufallsstart für reproduzierbare Zufallsreihen.
 set.seed(2026)
+# Barentssee-Muscheln (Mette 2021): Wachstum und Sauerstoff-Isotop d18O.
 m <- read.delim(text = {
   l <- readLines(here::here("bivalve_test", "data", "mette2021.txt"), encoding = "latin1")
   l[grep("^age_calCE", l)[1]:length(l)]
 }, na.strings = c("-999.9", "-999"), stringsAsFactors = FALSE)
 g <- read.delim(here::here("bivalve_test", "data", "gray2004.txt"), comment.char = "#",
     na.strings = "NA", stringsAsFactors = FALSE)
+# Die erste g-Zeile ist ein Überbleibsel ("placeholder"), die Zeilen danach lesen die Gray-Datei
+# richtig ein.
 g <- g[grep("^age$", names(g)) , drop = FALSE]  # placeholder
 l <- readLines(here::here("bivalve_test", "data", "gray2004.txt"), encoding = "latin1")
 g <- read.delim(text = l[grep("^age\\tssta", l)[1]:length(l)], na.strings = "NA", stringsAsFactors = FALSE)
+# Drei Reihen: Barentssee-Wachstum, Barentssee-d18O und Gray 2004 (AMO aus Baumringen, 1567-1990).
+# Jede als Tabelle t (Jahr) und y (Wert).
 P <- list(BARENTS_growth = data.frame(t = m$age_calCE, y = m$MShellCrn),
     BARENTS_d18O = data.frame(t = m$age_calCE, y = m$d18Oa.isla),
     GRAY_ssta = data.frame(t = g$age, y = g$ssta))
@@ -26,6 +33,8 @@ P <- lapply(P, function(d) {
   d[order(d$t), ]
 })
 for (n in names(P)) cat(sprintf("%-15s %d-%d (n = %d)\n", n, min(P[[n]]$t), max(P[[n]]$t), nrow(P[[n]])))
+# Gesuchte Perioden 40 bis 120 Jahre; scan() wie in Skript 95 (hier mit zusätzlicher Spalte für das
+# Band 65-80 Jahre).
 per <- 40:120
 scan <- function(y, t, nm) {
   y <- (y - mean(y))/sd(y)
@@ -39,6 +48,8 @@ scan <- function(y, t, nm) {
       phi = round(s$phi[1], 2))
 }
 sub <- function(d, a, b) d[d$t >= a & d$t <= b, ]
+# C1: Scan je Reihe für die ganze Länge, die erste und die zweite Hälfte; bei Gray zusätzlich vor
+# und nach 1856 (ohne und mit Thermometern).
 C1 <- list()
 for (n in c("BARENTS_growth", "BARENTS_d18O")) {
   d <- P[[n]]
@@ -62,20 +73,25 @@ cat("\n== C1: best period 40-120 yr ==\n")
 print(C1, row.names = FALSE)
 write.csv(C1, here::here("bivalve_test", "out", "proxies_C1_line.csv"), row.names = FALSE)
 # C2 phase at 75 yr
+# C2: Phase bei fest 75 Jahren. Jahr des letzten Maximums vor 2022 je Reihe; wrap() bringt
+# Zeitunterschiede in den Bereich +/- 37,5 Jahre.
 Pfix <- 75
 w <- 2*pi/Pfix
 wrap <- function(d) ((d + Pfix/2) %% Pfix) - Pfix/2
+# Trend zweiten Grades plus Sinus und Kosinus mit 75 Jahren anpassen (kleinste Quadrate).
 pf <- function(y, t) {
   x <- (t - mean(t))/100
   X <- cbind(1, x, x^2, sin(w*t), cos(w*t))
   f <- lm.fit(X, y)
   list(cf = f$coefficients, res = f$residuals, X = X)
 }
+# Jahr des letzten Maximums der angepassten Sinuskurve.
 tmax <- function(cf, tend) {
   ph <- atan2(cf[4], cf[5])
   k <- floor((tend*w - ph)/(2*pi))
   (ph + 2*pi*k)/w
 }
+# Mittelmeer-Reihe aus Skript 10 zum Vergleich der Maximum-Jahre.
 rg <- read.csv(here::here("bivalve_test", "data", "regional_monthly_ersst.csv"))
 rg <- rg[rg$year <= 2025, ]
 mt <- tapply(rg$MED, rg$year, mean)
@@ -91,6 +107,8 @@ C2 <- do.call(rbind, lapply(names(sets), function(n) {
   tm <- tmax(f$cf, tend)
   N <- length(y)
   BL <- 5
+  # Bootstrap in Blöcken von 5 Jahren (Restreihe stückweise neu gewürfelt): daraus Unsicherheit (95
+  # %) des Maximum-Jahres.
   bs <- replicate(200, {
     st <- sample.int(N - BL + 1, ceiling(N/BL), TRUE)
     rb <- unlist(lapply(st, function(s) f$res[s:(s + BL - 1)]))[1:N]
@@ -106,6 +124,7 @@ C2 <- do.call(rbind, lapply(names(sets), function(n) {
 cat("\n== C2: year of the last maximum at fixed 75 yr (<= 2022), offset to the ERSST Mediterranean maximum (2022.2) modulo 75 yr ==\n")
 print(C2, row.names = FALSE)
 write.csv(C2, here::here("bivalve_test", "out", "proxies_C2_phase.csv"), row.names = FALSE)
+# Abbildung: die drei Reihen mit 31-Jahre-Mittel.
 png(here::here("bivalve_test", "out", "proxies_fig.png"), 2400, 1800, res = 200)
 par(mfrow = c(3, 1), mar = c(4, 4, 2.5, 1))
 for (n in c("BARENTS_growth", "BARENTS_d18O", "GRAY_ssta")) {

@@ -5,19 +5,23 @@
 # Erzeugt: out/ssa_resid_mcssa.csv; out/ssa_resid_fig.png
 # Vorher auszuführen: nichts (läuft allein)
 # ------------------------------------------------------------------------------------
+# Rssa: SSA. minpack.lm: nichtlineare Anpassung.
 suppressMessages(library(Rssa))
 suppressMessages(library(minpack.lm))
 set.seed(2026)
 rg <- read.csv(here::here("harmonic_test", "data", "regional_monthly_ersst.csv"))
+# Monatsreihe des Mittelmeers (nicht Jahresmittel), N Monate.
 t <- rg$t
 y <- rg$MED
 N <- length(y)
 cat(sprintf("monthly MED anomaly %.2f-%.2f, n = %d\n", min(t), max(t), N))
+# Feste Periode des Sinus aus unserem Nachbau von Alfs Kette (75,8 Jahre).
 P <- 75.8
 w <- 2*pi/P
 d <- data.frame(t = t, y = y)
 ctl <- nls.lm.control(maxiter = 500, ftol = 1e-10, ptol = 1e-10)
 tf <- function(...) tryCatch(suppressWarnings(nlsLM(...)), error = function(e) NULL)
+# Schritt 1: logistische Kurve für die Steilheit B (S-förmiger Trend).
 m1 <- tf(y ~ A + (K - A)/(1 + exp(-B*(t - t0))), d,
     start = list(A = min(y), K = max(y) + .5, B = .1, t0 = 2000),
     lower = c(A = -3, K = .2, B = 0, t0 = 1850), upper = c(A = 1, K = 50, B = 2, t0 = 2200),
@@ -26,6 +30,8 @@ stopifnot(!is.null(m1))
 d$Bc <- coef(m1)[["B"]]
 d$cw <- cos(w*t)
 d$sw <- sin(w*t)
+# Schritt 2: Richards-Kurve plus Sinus mit fester Periode, mehrere Startwerte; die beste Anpassung
+# gewinnt.
 best <- NULL
 for (nu0 in c(.3, .6, 1.5, 3)) for (k0 in c(2, 4,
     8)) {
@@ -39,12 +45,17 @@ for (nu0 in c(.3, .6, 1.5, 3)) for (k0 in c(2, 4,
 stopifnot(!is.null(best))
 cat("Richards + 75.8-yr harmonic (monthly): ")
 print(round(coef(best), 3))
+# Reste (Residuen) nach Abzug von Trend und Sinus. Die Frage: Steckt in ihnen noch eine Schwingung?
 r <- resid(best)
 cat(sprintf("residual sd = %.3f K\n", sd(r)))
+# SSA der Reste mit Fensterlänge N/3 (in Monaten).
 L <- floor(N/3)
 s <- ssa(r, L = L)
 cat(sprintf("window L = %d months = %.1f yr\n", L, L/12))
+# Gruppen von Komponenten wie in Alfs Skript: Trend (1-2) und drei Varianten der "Harmonischen"
+# (3-7, 4-6, 8-9).
 groups <- list(Trend.rsd = 1:2, Har.rsd2 = 3:7, Har.rsd3 = 4:6, Har.rsd4 = 8:9)
+# ESPRIT: schätzt für jede Gruppe die Perioden (Jahre).
 pe <- parestimate(s, groups = groups, method = "esprit")
 per_months <- sapply(pe, function(x) {
   pp <- try(x$periods, silent = TRUE)
@@ -52,6 +63,7 @@ per_months <- sapply(pe, function(x) {
 })
 cat("\nparestimate on the SSA of the RESIDUALS (periods in years; negative or Inf = no oscillation):\n")
 print(per_months)
+# Dominante Periode jedes Eigenvektors per Fourier-Gipfel und der Anteil an der Varianz.
 U <- s$U[, 1:10]
 fp <- function(v) {
   f <- Mod(fft(c(v - mean(v), rep(0, 4*length(v)))))^2
@@ -63,6 +75,8 @@ cat(round(apply(U, 2, fp), 1), "\n")
 cat("share of variance (%): ")
 cat(round(100*s$sigma[1:10]^2/sum(s$sigma^2), 1), "\n")
 # MC-SSA
+# MC-SSA (Monte-Carlo-SSA): Wie groß dürfen die Eigenwerte bei reinem AR(1)-Rauschen werden? Dazu
+# Kovarianzmatrix der Reste und 300 Zufallsreihen.
 lagcov <- function(x) {
   x <- x - mean(x)
   a <- acf(x, lag.max = L - 1, type = "covariance", plot = FALSE)$acf[, 1, 1]
@@ -81,6 +95,7 @@ sur <- t(replicate(NS, {
   Cs <- lagcov(e)
   colSums(Ue * (Cs %*% Ue))
 }))
+# 95-%-Schwelle je Komponente; "above_95" = TRUE heißt, die Komponente liegt über dem Rauschen.
 hi <- apply(sur, 2, quantile, .95)
 tab <- data.frame(k = 1:12, share_pct = round(100*lam/sum(eg$values), 1),
     period_yr = round(apply(Ue, 2, fp), 1), eigenvalue = round(lam, 4), surrogate95 = round(hi, 4),
@@ -88,6 +103,7 @@ tab <- data.frame(k = 1:12, share_pct = round(100*lam/sum(eg$values), 1),
 cat(sprintf("\nMC-SSA against AR(1) (phi = %.2f), 300 surrogates; eigenvalue of the data vs 95th percentile of the surrogate variance in the same eigen-direction:\n", ph))
 print(tab, row.names = FALSE)
 write.csv(tab, here::here("harmonic_test", "out", "ssa_resid_mcssa.csv"), row.names = FALSE)
+# Abbildung: die Gruppen als Kurven (Rekonstruktion).
 rc <- reconstruct(s, groups = groups)
 png(here::here("harmonic_test", "out", "ssa_resid_fig.png"), 2000, 900, res = 200)
 par(mar = c(4, 4, 2, 1))

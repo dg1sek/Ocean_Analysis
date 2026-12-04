@@ -8,10 +8,16 @@
 #          out/sealevel_fig.png
 # Vorher auszuführen: keine
 # ------------------------------------------------------------------------------------
+# Alfs Funktionen sin_scan() und null_scan().
 source(here::here("sealevel_test", "R", "alf_tools.R"))
+# Fester Zufallsstart.
 set.seed(2026)
+# Jahresmittel des Meeresspiegels von Pegelstationen (PSMSL, "RLR" = auf gemeinsamen Nullpunkt
+# bezogen), in Millimetern.
 ps <- read.csv(here::here("sealevel_test", "data", "psmsl_rlr_annual.csv"))
 ps <- ps[ps$year <= 2025, ]
+# Hilfsfunktion: Lücken bis 3 Jahre linear füllen und das längste lückenlose Stück nehmen. Der Scan
+# braucht gleichmäßige Jahresabstände.
 cont <- function(yr, v) {                  # fill gaps <= 3 yr, longest continuous stretch
   all <- min(yr):max(yr)
   x <- rep(NA_real_, length(all))
@@ -32,9 +38,12 @@ cont <- function(yr, v) {                  # fill gaps <= 3 yr, longest continuo
   idx <- s[j]:e[j]
   list(t = all[idx], y = x[idx])
 }
+# Je Station eine Reihe.
 Sst <- split(ps, ps$station)
 S <- lapply(Sst, function(d) cont(d$year, d$rlr_mm))
 # Mediterranean composite
+# Mittelmeer-Sammelreihe aus Triest, Genua und Marseille: Abweichungen vom Mittel 1890-2020, dann
+# Jahresmittel der Stationen (mindestens 2 Stationen im Jahr).
 med <- do.call(rbind, lapply(c("TRIESTE", "GENOVA", "MARSEILLE"), function(n) {
   d <- Sst[[n]]
   d$anom <- d$rlr_mm - mean(d$rlr_mm[d$year >= 1890 & d$year <= 2020])
@@ -45,6 +54,8 @@ cm <- cm[!is.na(cm)]
 S$MED_COMPOSITE <- cont(as.integer(names(cm)), as.numeric(cm))
 for (n in names(S)) cat(sprintf("%-14s %d-%d (n = %d)\n", n, min(S[[n]]$t), max(S[[n]]$t), length(S[[n]]$t)))
 # ---- P1
+# P1: Gibt es die Linie bei 60 bis 100 Jahren auch im Meeresspiegel? Je Station Sinus-Scan und
+# Rauschtest (300 Zufallsreihen); die Reihe wird auf Streuung 1 normiert.
 per <- 60:100
 P1 <- do.call(rbind, lapply(names(S), function(n) {
   y <- S[[n]]$y
@@ -62,6 +73,8 @@ cat("\n== P1: line at 60-100 yr ==\n")
 print(P1, row.names = FALSE)
 write.csv(P1, here::here("sealevel_test", "out", "sealevel_P1_line.csv"), row.names = FALSE)
 # ---- P2
+# P2: Vorhersagetest. design() = Trend zweiten Grades, optional plus Sinus und Kosinus der Periode
+# P. pwfit() = Anpassung mit AR(1)-Vorfilterung.
 design <- function(t, P = NULL) {
   x <- (t - 1988)/100
   cbind(1, x, x^2, if (!is.null(P)) cbind(sin(2*pi*t/P), cos(2*pi*t/P)))
@@ -72,6 +85,9 @@ pwfit <- function(X, y, phi) {
       M[-1, , drop = FALSE] - phi*M[-n, , drop = FALSE])
   lm.fit(pw(X), pw(matrix(y)))$coefficients
 }
+# Skill = wie viel besser sagt Trend plus Sinus die Zeit NACH dem Stichjahr Y voraus als der Trend
+# allein? 1 = perfekt, 0 = nicht besser, negativ = schlechter. Der Sinus wird nur aus der Zeit bis Y
+# gelernt.
 skill1 <- function(y, t, Y) {
   tr <- t <= Y
   ytr <- y[tr]
@@ -87,6 +103,8 @@ skill1 <- function(y, t, Y) {
   f1 <- as.numeric(design(tf, P) %*% c1)
   c(skill = 1 - sum((yf - f1)^2)/sum((yf - f0)^2), P = P)
 }
+# Stichjahre 1900, 1950, 1975. Für jedes: Rauschvergleich (150 Zufallsreihen, in denen der ganze
+# Ablauf wiederholt wird) liefert die 95-%-Schwelle des Skills.
 P2 <- list()
 for (n in names(S)) {
   y <- S[[n]]$y
@@ -118,12 +136,15 @@ write.csv(P2, here::here("sealevel_test", "out", "sealevel_P2_forecast.csv"), ro
 cat("\nforecast value (skill > null95 at >= 2 usable cut-offs):\n")
 print(tapply(P2$skill > P2$null95, P2$series, function(z) length(z) >= 2 && sum(z) >= 2))
 # ---- P3 phase at fixed P = 75 over 1890-2025
+# P3: Phase bei fest 75 Jahren, Jahr des letzten Maximums je Reihe, dazu die
+# Mittelmeer-Wassertemperatur (ERSST) zum Vergleich.
 rg <- read.csv(here::here("sealevel_test", "data", "regional_monthly_ersst.csv"))
 rg <- rg[rg$year <= 2025, ]
 mt <- tapply(rg$MED, rg$year, mean)
 S$MED_SST_ERSST <- list(t = as.integer(names(mt)), y = as.numeric(mt))
 Pfix <- 75
 w <- 2*pi/Pfix
+# Jahr des Maximums der angepassten Sinuskurve im Zeitraum 1950 bis 2026.
 tmax <- function(cf) {
   phi <- atan2(cf[4], cf[5])
   k <- ceiling((1951*w - phi)/(2*pi))
@@ -134,7 +155,10 @@ phase_fit <- function(y, t) {
   cf <- lm.fit(X, y)$coefficients
   list(cf = cf, res = y - X %*% cf, X = X)
 }
+# Zeitunterschiede in den Bereich +/- 37,5 Jahre bringen (eine Periode ist 75 Jahre lang).
 wrap <- function(d) ((d + Pfix/2) %% Pfix) - Pfix/2
+# Bootstrap in 5-Jahre-Blöcken (Restreihe stückweise neu gewürfelt) liefert das 95-%-Intervall des
+# Maximum-Jahres.
 P3 <- do.call(rbind, lapply(names(S), function(n) {
   k <- S[[n]]$t >= 1890
   t <- S[[n]]$t[k]
@@ -161,6 +185,7 @@ cat("\n== P3: year of the last maximum of a 75-yr sinusoid (quadratic trend remo
 print(P3, row.names = FALSE)
 write.csv(P3, here::here("sealevel_test", "out", "sealevel_P3_phase.csv"), row.names = FALSE)
 # figure: standardised series with quadratic + best sinusoid
+# Abbildung: vier Reihen mit quadratischem Trend (blau) und bestem Sinus (rot).
 png(here::here("sealevel_test", "out", "sealevel_fig.png"), 2400, 1500, res = 200)
 par(mfrow = c(2, 2), mar = c(4, 4, 2.5, 1))
 for (n in c("BREST", "TRIESTE", "MED_COMPOSITE", "STOCKHOLM")) {

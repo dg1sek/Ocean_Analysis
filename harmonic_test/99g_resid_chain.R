@@ -5,7 +5,9 @@
 # Erzeugt: out/resid_surrogates.csv; out/resid_knot_shift.csv
 # Vorher auszuführen: 99a_alf_chain.R
 # ------------------------------------------------------------------------------------
+# Schutzzeile: 99a muss vorher gelaufen sein (liefert alf_chain.rds und die Knoten knots.rds).
 for (f in c("out/alf_chain.rds", "out/knots.rds")) if (!file.exists(here::here("harmonic_test", f))) stop("Datei fehlt: ", f, " -- ", switch(f, "out/alf_chain.rds" = "zuerst 99a_alf_chain.R ausführen", "out/knots.rds" = "zuerst 99a_alf_chain.R ausführen (diese Fassung speichert die Knoten)"))
+# Rssa (SSA), minpack.lm (nichtlineare Anpassung), splines, itsmr, parallel.
 suppressMessages({
   library(Rssa)
   library(minpack.lm)
@@ -20,10 +22,14 @@ N <- length(t)
 L <- floor(N/3)
 anom <- ch$anomaly
 # knots from 99a log: recompute from solar file as in 99a (reuse cached knots if present)
+# Knoten (Sonnenminima) aus 99a.
 kn <- readRDS(here::here("harmonic_test", "out", "knots.rds"))
 ctl <- nls.lm.control(maxiter = 500)
 tf <- function(...) tryCatch(suppressWarnings(nlsLM(...)), error = function(e) NULL)
 w <- 2*pi/75.8
+# Alfs ganze Kette auf eine beliebige Reihe y: Spline mit den Knoten als solarer Trend, dann
+# logistisch, dann Richards mit festem B, dann plus Sinus mit 75,8 Jahren. Ergebnis: Reste und
+# Restquadratsumme.
 chain <- function(y, knots) {
   ts <- as.numeric(predict(lm(y ~ bs(t, knots = knots, degree = 3))))
   d <- data.frame(t = t, y = ts, cw = cos(w*t), sw = sin(w*t))
@@ -49,17 +55,21 @@ chain <- function(y, knots) {
   if (is.null(m3)) return(NULL)
   list(res = resid(m3), trend = ts, coef = coef(m3), rss = sum(resid(m3)^2))
 }
+# Periode des stärksten Fourier-Gipfels, in Jahren.
 fp <- function(v) {
   f <- Mod(fft(c(v - mean(v), rep(0, 4*length(v)))))^2
   k <- which.max(f[2:(length(f) %/% 2)])
   length(c(v, rep(0, 4*length(v))))/k/12
 }
+# SSA der Reste: Anteile der Komponenten, Perioden der Eigenvektoren, Anteil der Komponenten 3-7 und
+# die dominante Periode unter 3 bis 8.
 summ <- function(r) {
   s <- ssa(r, L = L, neig = 14)
   sh <- 100*s$sigma[1:12]^2/sum(s$sigma^2)
   per <- apply(s$U[, 1:12], 2, fp)
   list(s = s, share = sh, per = per, share37 = sum(sh[3:7]), dom = per[3:8][which.max(sh[3:8])])
 }
+# ESPRIT-Periode einer Komponentengruppe (Wurzel mit größtem Betrag).
 esp <- function(s, g) {
   pe <- try(parestimate(s, groups = list(g), method = "esprit"), silent = TRUE)
   if (inherits(pe, "try-error")) return(NA_real_)
@@ -68,6 +78,8 @@ esp <- function(s, g) {
   ok <- is.finite(p) & p > 0 & p < 1e5
   if (!any(ok)) NA_real_ else p[ok][which.max(m[ok])]/12
 }
+# D1: Die echte Kette. Die Reste müssten mit denen aus 99a übereinstimmen (Kontrolle). Dann SSA der
+# Reste, ESPRIT für Alfs Gruppen und Paare mit hoher w-Korrelation.
 cat("=== D1 real chain (period fixed 75.8) ===\n")
 R0 <- chain(anom, kn)
 cat(sprintf("RSS %.3f (99a: 17.351); max|res - res758| = %.4f\n", R0$rss, max(abs(R0$res - ch$res758))))
@@ -83,6 +95,8 @@ cat("pairs/triples with |wcor| > 0.8 among components 1-12:\n")
 idx <- which(W > .8 & upper.tri(W), arr.ind = TRUE)
 print(if (nrow(idx)) data.frame(i = idx[, 1], j = idx[, 2], wcor = round(W[idx], 2)) else "none")
 cat("\n=== D2a knot shift on the real anomaly ===\n")
+# D2a: Knoten verschieben (0, 3, 5,5 Jahre). Wenn die "Schwingung in den Resten" nur von der Lage
+# der Knoten abhängt, ändert sie sich mit der Verschiebung.
 sh <- NULL
 for (dk in c(0, 3, 5.5)) {
   R <- chain(anom, kn + dk)
@@ -95,6 +109,8 @@ for (dk in c(0, 3, 5.5)) {
 print(sh, row.names = FALSE)
 write.csv(sh, here::here("harmonic_test", "out", "resid_knot_shift.csv"), row.names = FALSE)
 cat("\n=== D2b 100 surrogates (Richards trend + AR(1), no oscillation) ===\n")
+# D2b: Vergleich mit 100 Zufallsreihen, die nur einen Richards-Trend plus AR(1)-Rauschen enthalten,
+# keine Schwingung. Dieselbe Kette wird auf jede angewendet.
 r0 <- anom - R0$trend
 ph <- sum(r0[-1]*r0[-N])/sum(r0^2)
 sdi <- sd(r0)*sqrt(1 - ph^2)
@@ -102,6 +118,8 @@ cat(sprintf("AR(1) of anomaly minus trend.solar: phi %.2f, sd %.3f\n", ph, sd(r0
 mtr <- tf(y ~ A + (K - A)/(1 + exp(-B*(t - t0))), data.frame(t = t, y = R0$trend),
     start = list(A = -.2, K = 2, B = .1, t0 = 2017), control = ctl)
 tr <- predict(mtr)
+# Eine Zufallsreihe durch die ganze Kette schicken und Anteil 3-7, dominante Periode und
+# Restquadratsumme zurückgeben.
 one <- function(i) {
   e <- as.numeric(stats::filter(rnorm(N + 200, 0, sdi), ph,
       method = "recursive"))[-(1:200)]
@@ -110,6 +128,8 @@ one <- function(i) {
   S <- summ(R$res)
   c(S$share37, S$dom, R$rss)
 }
+# 100 Zufallsreihen parallel. Vergleich: Wie viel Varianz steckt bei den Zufallsreihen in den
+# Komponenten 3-7, und wie oft liegt die dominante Periode nahe der echten?
 sg <- do.call(rbind, mclapply(1:100, one, mc.cores = 7))
 sg <- sg[complete.cases(sg), , drop = FALSE]
 cat("converged surrogates:", nrow(sg), "\n")

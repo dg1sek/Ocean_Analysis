@@ -7,18 +7,27 @@
 # Erzeugt: out/slope_results.csv
 # Vorher auszuführen: keine
 # ------------------------------------------------------------------------------------
+# Alfs Funktionen (sin_scan u.a.).
 source(here::here("slope_test", "R", "alf_tools.R"))
+# Fester Zufallsstart.
 set.seed(2026)
+# Regionsreihen (Skript 10 aus regional_test) und die globale Reihe.
 rg <- read.csv(here::here("slope_test", "data", "regional_monthly_ersst.csv"))
 gl <- read.csv(here::here("slope_test", "data", "global_series.csv"))
+# Jahresmittel; nur bis 2025, weil 2026 noch nicht vollständig ist.
 ann <- function(df, col) {
   d <- df[df$year <= 2025, ]
   tapply(d[[col]], d$year, mean)
 }   # complete years only (2026 has 10 months)
+# Vier Reihen: global, Mittelmeer, Golf von Mexiko, Westpazifik-Warmwasserpool.
 S <- list(GLOBAL = ann(gl, "ersst"), MED = ann(rg, "MED"), GOM = ann(rg, "GOM"), WPWP = ann(rg, "WPWP"))
+# Perioden 60 bis 100 Jahre. NB = 500 Bootstrap-Ziehungen, BL = Blocklänge 5 Jahre.
 periods <- 60:100
 NB <- 500
 BL <- 5
+# Eine Anpassung: bester Sinus (Periode 60-100) plus Trend zweiten Grades, mit AR(1)-Vorfilterung.
+# Der quadratische Koeffizient c2 sagt, ob der Trend zunimmt (positiv = Beschleunigung) oder
+# abnimmt.
 fit1 <- function(y, t) {
   sc <- sin_scan(y, t, periods, trend_order = 2)
   P <- sc$period[which.max(sc$dAIC)]
@@ -32,14 +41,20 @@ fit1 <- function(y, t) {
   cf <- f$coefficients
   sinus <- as.numeric(X[, 4:5] %*% cf[4:5])
   fitted <- as.numeric(X %*% cf)
+  # Steigung in K je Jahrzehnt in einem Zeitfenster (gerade Linie durch die Daten). Drei Fenster:
+  # 1936-1965, 1966-1995, 1996-2025.
   win <- function(z, a, b) {
     i <- t >= a & t < b + 1
     10 * coef(lm(z[i] ~ t[i]))[2]
   }
+  # raw = Steigung der Daten; nosin = Steigung nach Abzug des Sinus. So sieht man, wie viel der
+  # Beschleunigung nur von der Phase des Sinus kommt.
   W <- function(z) c(w1 = win(z, 1936, 1965), w2 = win(z, 1966, 1995), w3 = win(z, 1996, 2025))
   list(P = P, c2 = unname(cf[3]), b = unname(cf[2]), A = sqrt(sum(cf[4:5]^2)), dAIC = max(sc$dAIC),
       raw = W(y), nosin = W(y - sinus), fitted = fitted, resid = y - fitted, phi = phi)
 }
+# Bootstrap in 5-Jahre-Blöcken: Restreihe stückweise neu würfeln, alles neu anpassen. Aus den 500
+# Wiederholungen entstehen die 95-%-Intervalle.
 boot <- function(y, t) {
   f0 <- fit1(y, t)
   n <- length(y)
@@ -54,6 +69,7 @@ boot <- function(y, t) {
   q <- function(v) quantile(v, c(.025, .975))
   list(f0 = f0, ci = apply(out, 2, q), out = out)
 }
+# Zwei Zeiträume (ab 1850 und ab 1900) für jede Reihe.
 rows <- list()
 wins <- list()
 for (per in list(c(1850, 2025), c(1900, 2025))) for (nm in names(S)) {
@@ -65,6 +81,8 @@ for (per in list(c(1850, 2025), c(1900, 2025))) for (nm in names(S)) {
   b <- boot(y, t)
   f <- b$f0
   ci <- b$ci
+  # Urteil nach Vorabregel: Intervall ganz unter 0 = "slows", ganz über 0 = "accelerates", sonst
+  # "undetermined" (unbestimmt).
   verdict <- function(lo, hi) if (hi < 0) "slows" else if (lo > 0) "accelerates" else "undetermined"
   rows[[length(rows)+1]] <- data.frame(series = nm, from = per[1], P = f$P, dAIC = round(f$dAIC, 1),
       sin_amp_K = round(f$A, 2),
@@ -85,6 +103,7 @@ for (per in list(c(1850, 2025), c(1900, 2025))) for (nm in names(S)) {
         slope_sin = NA)
   }
 }
+# Ergebnistabelle speichern und ausgeben.
 R <- do.call(rbind, rows)
 write.csv(R, here::here("slope_test", "out", "slope_results.csv"), row.names = FALSE)
 print(t(R), quote = FALSE)

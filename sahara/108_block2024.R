@@ -5,21 +5,28 @@
 # Erzeugt: out/q10_log.txt; out/q10c_control_years.csv; out/q10_results.rds
 # Vorher auszuführen: nichts (läuft allein)
 # ------------------------------------------------------------------------------------
+# Schutzzeile: Feines NDVI-Gitter des Regenblocks muss in sahara/data/ndvi liegen (nur im privaten
+# Repo).
 for (f in c("data/ndvi/sahara-ndvi-block2024-MOD13A3-061-results.csv")) if (!file.exists(here::here("sahara", f))) stop("Datei fehlt: ", f, " -- ", switch(f, "data/ndvi/sahara-ndvi-block2024-MOD13A3-061-results.csv" = "NDVI-Datei aus dem privaten Repo (daten/) nach data/ndvi/ kopieren"))
 suppressMessages(library(ncdf4))
 set.seed(2026)
+# Q10: Hat die Vegetation auf den außergewöhnlichen Regen vom September 2024 reagiert? NDVI-Punkte
+# im Gebiet des Regenblocks, Füllwerte entfernt.
 d <- read.csv(here::here("sahara", "data", "ndvi", "sahara-ndvi-block2024-MOD13A3-061-results.csv"), check.names = FALSE)
 d$ndvi <- d[["MOD13A3_061__1_km_monthly_NDVI"]]
 d$ndvi[d$ndvi <= -0.2] <- NA
 d$year <- as.integer(substr(d$Date, 1, 4))
 d$mon <- as.integer(substr(d$Date, 6, 7))
 d <- d[, c("ID", "Latitude", "Longitude", "year", "mon", "ndvi")]
+# Ausgaben auch in q10_log.txt.
 sink(here::here("sahara", "out", "q10_log.txt"), split = TRUE)
 cat("rows", nrow(d), "(expected 90625); points", length(unique(d$ID)), "; fill/missing",
     sum(is.na(d$ndvi)), "\n")
 pts <- unique(d[, c("ID", "Latitude", "Longitude")])
 rownames(pts) <- pts$ID
 # CHIRPS: block definition (Sep rain > cell mean annual total 1981-2023)
+# Blockdefinition aus CHIRPS: Zellen, in denen der September-Regen 2024 größer war als die mittlere
+# Jahressumme 1981-2023.
 nc <- nc_open(here::here("sahara", "data", "chirps_sahara.nc"))
 P <- ncvar_get(nc, "precip")
 lon <- nc$dim$longitude$vals
@@ -38,6 +45,7 @@ annual <- sapply(1981:2023, function(y) {
 })
 mean_annual <- rowMeans(annual, na.rm = TRUE)
 sepY <- function(y) cell(P[, , cy == y & cm == 9, drop = FALSE][, , 1])
+# Verhältnis September 2024 zur mittleren Jahressumme; Verhältnis über 1 = Zelle gehört zum Block.
 rat24 <- sepY(2024)/mean_annual
 block <- !is.na(rat24) & rat24 > 1
 names(block) <- pts$ID
@@ -47,11 +55,14 @@ cat(sprintf("CHIRPS Sep 2024 / mean annual: points with ratio > 1 (block): %d of
 # NDVI array point x year x month
 mons <- 9:12
 yrs <- 2001:2025
+# NDVI-Feld Punkt mal Jahr mal Monat (September bis Dezember).
 Z <- array(NA_real_, c(nrow(pts), length(yrs), length(mons)), dimnames = list(pts$ID, yrs, mons))
 for (m in mons) {
   s <- d[d$mon == m, ]
   Z[cbind(match(s$ID, pts$ID), match(s$year, yrs), match(m, mons))] <- s$ndvi
 }
+# z-Wert eines Zieljahres: wie viele Standardabweichungen liegt der NDVI über dem Mittel der
+# Basisjahre? Nur für Punkte mit genügend Basiswerten.
 zscore <- function(target, base_years) {
   out <- array(NA_real_, c(nrow(pts), length(mons)),
       dimnames = list(pts$ID, mons))
@@ -68,6 +79,7 @@ zscore <- function(target, base_years) {
   }
   list(z = out, gain = gain)
 }
+# Antwort je Punkt = größter z-Wert in Oktober bis Dezember.
 resp <- function(zz, cols = c("10", "11", "12")) {
   zm <- zz$z[, cols, drop = FALSE]
   gm <- zz$gain[, cols, drop = FALSE]
@@ -78,6 +90,8 @@ resp <- function(zz, cols = c("10", "11", "12")) {
   gmax[ok] <- apply(gm[ok, , drop = FALSE], 1, max, na.rm = TRUE)
   list(z = zmax, gain = gmax)
 }
+# Bootstrap in 1-Grad-Kacheln: Nachbarpunkte sind nicht unabhängig, daher werden ganze Kacheln neu
+# gezogen.
 tile <- paste(floor(pts$Latitude), floor(pts$Longitude))
 names(tile) <- pts$ID
 diffboot <- function(z, blk, B = 2000) {
@@ -92,6 +106,9 @@ diffboot <- function(z, blk, B = 2000) {
   })
   quantile(dd, c(.025, .975), na.rm = TRUE)
 }
+# Q10a: 2024. Anteil der Punkte mit z über 2 (im Block und außerhalb), mittlerer Unterschied mit
+# Intervall, Zuwachs des NDVI. Urteil nach der Vorabregel: "Antwort gesehen", nur wenn Intervall
+# über 0, Anteil mindestens 20 % und Zuwachs mindestens 0,02.
 z24 <- zscore(2024, 2001:2023)
 r24 <- resp(z24)
 cat("\n=== Q10a: 2024, response = max z over Oct-Dec ===\n")
@@ -109,6 +126,7 @@ cat(sprintf("(i) share z > 2: block %.1f %% vs outside %.1f %%; mean z block %.2
     mean(rowMeans(Z[b, as.character(2001:2023), "10"], na.rm = TRUE))))
 verdict <- if (ci[1] > 0 && sh_b >= .2 && gb >= .02) "response seen" else if (ci[1] > 0) "weak/small response" else "not seen"
 cat("Q10a verdict by the stated rule:", verdict, "\n")
+# Q10b: z-Wert je Monat 2024, im Block und außerhalb.
 cat("\n=== Q10b: block-mean z by month 2024 (outside in brackets) ===\n")
 for (k in seq_along(mons)) {
   zk <- z24$z[, k]
@@ -116,6 +134,8 @@ for (k in seq_along(mons)) {
       mean(zk[block], na.rm = TRUE), sum(!is.na(zk[block])), mean(zk[!block], na.rm = TRUE),
       sum(!is.na(zk[!block])), mean(z24$gain[block, k], na.rm = TRUE)))
 }
+# Q10c: Kontrolljahre. In jedem anderen Jahr 2001-2023 denselben Test mit "dem Block dieses Jahres"
+# machen. Zeigt, wie oft so ein Ergebnis auch ohne besonderen Regen vorkommt.
 cat("\n=== Q10c: control years (leave-one-year-out z; block = that year's Sep rain > mean annual total) ===\n")
 ctl <- NULL
 for (y in 2001:2023) {

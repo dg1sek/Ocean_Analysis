@@ -8,17 +8,22 @@ base <- paste0(here::here("coral_test"), "/")   # Ordner coral_test; der Arbeits
 #          fig_sliding_period_amp.png; fig_sliding_phase.png; fig_wavelet.png
 # Vorher auszuführen: A2_load.R, danach A2_run.R
 # ------------------------------------------------------------------------------------
+# Schutzzeile: A2_load.R und A2_run.R müssen vorher gelaufen sein.
 for (f in c("out/results.rds", "out/records.rds", "out/hale.rds")) if (!file.exists(here::here("coral_test", f))) stop("Datei fehlt: ", f, " -- ", switch(f, "out/results.rds" = "zuerst A2_run.R ausführen", "out/records.rds" = "zuerst A2_load.R ausführen", "out/hale.rds" = "zuerst A2_run.R ausführen"))
 wd <- base
 source(paste0(wd, "A2_lib.R"))
+# Ergebnisse (results), Reihen (records) und Hale-Reihe laden.
 res <- readRDS(paste0(wd, "out/results.rds"))
 dat <- readRDS(paste0(wd, "out/records.rds"))
 R <- dat$R
 hale <- readRDS(paste0(wd, "out/hale.rds"))
 set.seed(2026)
 nm <- names(res)
+# Bogenmaß in Grad umrechnen (Phasen werden in Grad angegeben).
 deg <- function(x) round(x * 180 / pi)
 # ---- sign of IDPO relative to Fiji_AB (phase reference only)
+# Vorzeichen der IDPO-Reihe: Sie hängt von der Fiji-Reihe ab; falls beide negativ korrelieren, wird
+# sie für den Phasenvergleich umgedreht.
 yI <- res$FijiTonga_IDPO$obs$y
 yF <- res$Fiji_AB_d18O$obs$y
 ya <- res$FijiTonga_IDPO$yrs
@@ -29,6 +34,8 @@ idpo_flip <- cidpo < 0
 cat("IDPO vs Fiji_AB corr of band-passed:", round(cidpo,2), "
 ")
 # ---- table per record
+# Tabelle je Reihe: beste Periode, Prozentrang gegen Rauschen, p-Werte, Phasen-Bündelung (RN, RS,
+# RH) und deren p-Werte.
 rows <- lapply(nm, function(n) {
   z <- res[[n]]
   s <- z$spec
@@ -51,6 +58,7 @@ rows <- lapply(nm, function(n) {
       stringsAsFactors = FALSE)
 })
 tab <- do.call(rbind, rows)
+# Tabelle speichern und die wichtigsten Spalten ausgeben.
 write.csv(tab, paste0(wd, "out/table_records.csv"), row.names = FALSE)
 print(tab[, c("record", "start", "end", "peak_P", "pct_AR1_point", "p_band", "p_band_filtfit",
     "winP_median", "winP_sd", "winP_sd_surr_median", "p_stable")],
@@ -58,6 +66,8 @@ print(tab[, c("record", "start", "end", "peak_P", "pct_AR1_point", "p_band", "p_
 print(tab[, c("record", "RN", "p_RN", "RS", "p_RS", "RH", "p_RH", "maxr", "lag_maxr", "p_maxr")],
     row.names = FALSE)
 # multiple testing note: count of p<0.05 among independent
+# Zählung der signifikanten Befunde (p unter 0,05) unter den unabhängigen Reihen und unter allen.
+# Bei vielen Tests sind einige Treffer schon aus Zufall zu erwarten.
 ind <- tab[tab$indep, ]
 cat("\nIndependent-site records: n =", nrow(ind), "\n")
 cat("p<0.05 (band):", sum(ind$p_band < .05), " (point pct>=95):", sum(ind$pct_AR1_point >= 95),
@@ -66,6 +76,8 @@ cat("p<0.05 (band):", sum(ind$p_band < .05), " (point pct>=95):", sum(ind$pct_AR
 cat("p<0.05 across all", nrow(tab), "records: band", sum(tab$p_band < .05), " RN",
     sum(tab$p_RN < .05), " RS", sum(tab$p_RS < .05), " RH", sum(tab$p_RH < .05, na.rm = TRUE), "\n")
 # ---- cross-record phases
+# Phasen der Gesamtreihen bei 18,6 Jahren (Mondknoten), 22 Jahren (Sinus) und gegen die Hale-Reihe
+# nebeneinanderstellen.
 indn <- nm[tab$indep]
 fp <- function(n, which) {
   o <- res[[n]]$obs
@@ -83,6 +95,8 @@ cross$deg_H <- deg(cross$phH)
 write.csv(cross[, c("record", "indep", "deg_N", "deg_S", "deg_H")],
     paste0(wd, "out/table_fullphases.csv"), row.names = FALSE)
 print(cross[, c("record", "indep", "deg_N", "deg_S", "deg_H")], row.names = FALSE)
+# Rayleigh-Test: Zeigen die Phasen verschiedener Standorte in dieselbe Richtung? (n, R, mittlere
+# Phase, p-Wert)
 ry <- function(sel, col) {
   p <- cross[[col]][sel]
   p <- p[!is.na(p)]
@@ -91,6 +105,8 @@ ry <- function(sel, col) {
 ci <- cross$indep
 cat("\nRayleigh, independent sites (full record):\n")
 print(rbind(nodal = ry(ci, "phN"), sine22 = ry(ci, "phS"), hale = ry(ci, "phH")))
+# Dieselbe Prüfung nur für unabhängige Pazifik-Standorte und für alle Reihen (Letzteres nur zur
+# Ansicht, weil nicht unabhängig).
 pac <- cross$record %in% c("HonTre_SST", "Fiji_AB_d18O", "Amedee_SrCa", "Rarotonga_SrCa", "Ryukyu_SST")
 cat("Rayleigh, Pacific independent only:\n")
 print(rbind(nodal = ry(pac, "phN"), sine22 = ry(pac, "phS"), hale = ry(pac, "phH")))
@@ -98,6 +114,8 @@ cat("Rayleigh, all coral/proxy records (dependent!):\n")
 allp <- !(cross$record %in% c("CET", "PAGES2k_GMST", "ERSSTv6_global"))
 print(rbind(nodal = ry(allp, "phN"), sine22 = ry(allp, "phS"), hale = ry(allp, "phH")))
 # common-period phases 1734-1996, independent sites
+# Gemeinsamer Zeitraum 1750 bis 1996 für alle unabhängigen Standorte, damit die Phasen vergleichbar
+# sind.
 cy <- 1750:1996
 cp <- t(sapply(indn, function(n) {
   z <- res[[n]]
@@ -114,6 +132,8 @@ print(rbind(nodal = c(Rbar = round(circR(cp[, "N"]), 2), p = round(rayleigh_p(cp
     sine22 = c(round(circR(cp[, "S"]), 2), round(rayleigh_p(cp[, "S"]), 3)),
     hale = c(round(circR(cp[, "H"]), 2), round(rayleigh_p(cp[, "H"]), 3))))
 # surrogate null for cross-record Rbar (independent AR1 surrogates per site, from stored surrogate full phases)
+# Gegenprobe mit Zufall: aus den gespeicherten Zufallsreihen je Standort eine Phase ziehen und
+# prüfen, wie oft die Bündelung so groß wird wie beobachtet.
 ns <- nrow(res[[1]]$surr_full)
 cat("surrogate-based cross-site Rbar null (independent sites, 1000 draws):\n")
 for (cl in c("N", "S", "H")) {
@@ -126,6 +146,8 @@ for (cl in c("N", "S", "H")) {
   cat(cl, "obs Rbar", round(obsR, 2), " p(surrogate) =", round((1 + sum(nullR >= obsR)) / 5001, 3), "\n")
 }
 # ---- dating error
+# Datierungsfehler-Tabelle: wie oft bleibt der Befund über der 95-%-Schwelle, wenn die Zeitachse
+# verzerrt wird?
 dr <- lapply(nm, function(n) {
   z <- res[[n]]
   d <- z$dstat
@@ -146,6 +168,7 @@ write.csv(dtab, paste0(wd, "out/table_dating.csv"), row.names = FALSE)
 cat("\nDating-error table\n")
 print(dtab, row.names = FALSE)
 # cross-site Rayleigh under dating error: per realisation, phases of independent sites
+# Rayleigh-Test unter Datierungsfehlern, je Zufallsverzerrung.
 for (cl in c("phN", "phS")) {
   pp <- sapply(1:200, function(i) rayleigh_p(sapply(indn, function(n) res[[n]]$dstat[i, cl])))
   Rr <- sapply(1:200, function(i) circR(sapply(indn, function(n) res[[n]]$dstat[i, cl])))
@@ -153,6 +176,7 @@ for (cl in c("phN", "phS")) {
       round(median(pp), 3), " share p<0.05:", mean(pp < .05), "\n")
 }
 # ---- figures
+# Ab hier nur noch Abbildungen: Spektren aller Reihen mit der 95-%-Rauschschwelle ...
 cols <- c("#1b6ca8", "#c0392b", "#2e8b57", "#8e44ad", "#d68910", "#555555")
 nplot <- nm
 png(paste0(wd, "fig_spectra.png"), 1800, 1500, res = 130)
@@ -177,6 +201,7 @@ legend("center", c("periodogram (10% taper)", "AR(1) 95% (2000 surrogates)", "AR
     lty = c(1, 2, 3, 3, 3, NA), col = c(cols[1], cols[2], "grey50", "#2e8b57", "#d68910", NA),
     bty = "n", cex = 0.9)
 dev.off()
+# ... gleitende Periode und Amplitude in 100-Jahre-Fenstern ...
 sel <- c("HonTre_SST", "Fiji_AB_d18O", "Amedee_SrCa", "Rarotonga_SrCa", "DryTortugas_SST",
     "Ryukyu_SST", "CET", "PAGES2k_GMST", "ERSSTv6_global")
 png(paste0(wd, "fig_sliding_period_amp.png"), 1800, 1300, res = 130)
@@ -194,6 +219,7 @@ for (n in sel) {
   mtext("amplitude (SD units)", 4, 2.2, cex = 0.6, col = cols[2])
 }
 dev.off()
+# ... gleitende Phase ...
 png(paste0(wd, "fig_sliding_phase.png"), 1800, 1300, res = 130)
 par(mfrow = c(3, 3), mar = c(3.5, 3.5, 2, 0.8), mgp = c(2.2, 0.7, 0))
 for (n in sel) {
@@ -212,6 +238,7 @@ legend("center", c("nodal 18.613 yr (ref. 2006.0)", "22.0-yr sinusoid (ref. 2000
     pch = c(19, 17, 15), col = c("#2e8b57", "#d68910", "#8e44ad"), bty = "n")
 dev.off()
 # wavelet
+# ... und Wavelet-Bilder (Zeit-Perioden-Karte der Leistung mit Morlet-Wavelet).
 morlet <- function(x, per, w0 = 6) {
   n <- length(x)
   out <- matrix(0, n, length(per))

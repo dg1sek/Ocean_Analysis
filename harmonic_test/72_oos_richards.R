@@ -5,22 +5,31 @@
 # Erzeugt: out/oos_richards_skill.csv
 # Vorher auszuführen: nichts (läuft allein)
 # ------------------------------------------------------------------------------------
+# minpack.lm: nichtlineare Anpassung (Levenberg-Marquardt). parallel: mehrere Prozessorkerne.
 suppressMessages(library(minpack.lm))
 suppressMessages(library(parallel))
+# Fester Zufallsstart, auch für die Parallelrechnung (Generator L'Ecuyer).
 set.seed(2026, kind = "L'Ecuyer-CMRG")
 rg <- read.csv(here::here("harmonic_test", "data", "regional_monthly_ersst.csv"))
 gl <- read.csv(here::here("harmonic_test", "data", "global_series.csv"))
+# Jahresmittel, nur bis 2025.
 ann <- function(df, col) {
   d <- df[df$year <= 2025, ]
   tapply(d[[col]], d$year, mean)
 }
 S <- list(GLOBAL = ann(gl, "ersst"), MED = ann(rg, "MED"), GOM = ann(rg, "GOM"))
+# Stichjahre der Vorhersageprobe. NS = Zufallsreihen je Fall (hier 100, weil die Anpassung langsam
+# ist). KF = 8 K: fest vorgegebene Obergrenze K der Richards-Kurve.
 cuts <- c(1950, 1975, 2000)
 NS <- 100
 KF <- 8
 ctl <- nls.lm.control(maxiter = 300, ftol = 1e-9, ptol = 1e-9)
 tf <- function(...) tryCatch(suppressWarnings(nlsLM(...)), error = function(e) NULL)
+# Richards-Kurve: eine S-förmige Wachstumskurve (verallgemeinerte logistische Kurve) als Trend statt
+# eines Polynoms. A = Anfangswert, KF = Endwert, nu = Form, B = Steilheit, t0 = Zeitpunkt.
 rich <- function(t, A, nu, t0, B) A + (KF - A)/(1 + nu*exp(-B*(t - t0)))^(1/nu)
+# Trend allein (M0), nur aus den Trainingsjahren: zuerst logistische Kurve für B, dann
+# Richards-Kurve mit festem B.
 fit0 <- function(ttr, ytr) {     # M0 on training: logistic step for B, then Richards with B fixed
   d <- data.frame(t = ttr, y = ytr)
   m1 <- tf(y ~ A + (KF - A)/(1 + exp(-B*(t - t0))), d,
@@ -38,6 +47,7 @@ fit0 <- function(ttr, ytr) {     # M0 on training: logistic step for B, then Ric
   }
   if (is.null(best)) NULL else c(as.list(coef(best)), B = B)
 }
+# Trend plus Sinus (M1) für eine Periode, Start bei den M0-Werten.
 fit1 <- function(ttr, ytr, p0, P) {  # M1 for one period, start from M0 parameters
   w <- 2*pi/P
   d <- data.frame(t = ttr, y = ytr, cw = cos(w*ttr), sw = sin(w*ttr), Bc = p0$B)
@@ -47,6 +57,8 @@ fit1 <- function(ttr, ytr, p0, P) {  # M1 for one period, start from M0 paramete
       upper = c(A = 1, nu = 10, t0 = 2076, alpha = 2, beta = 2), control = ctl)
   if (is.null(m)) NULL else list(cf = as.list(coef(m)), rss = sum(resid(m)^2), P = P)
 }
+# Skill wie in Skript 70, nur mit Richards-Trend: Periode 60-100 aus den Trainingsjahren wählen und
+# an den späteren Jahren gegen M0 prüfen.
 skill <- function(y, t, Y) {
   tr <- t <= Y
   ttr <- t[tr]
@@ -68,6 +80,8 @@ skill <- function(y, t, Y) {
   c(1 - sum((yt - f1)^2)/sum((yt - f0)^2), best$P, sqrt(mean((yt - f0)^2)))
 }
 res <- list()
+# Für jede Reihe und jedes Stichjahr: echter Skill und Vergleich mit AR(1)-Zufallsreihen um die
+# M0-Kurve (parallel auf 8 Kernen).
 for (nm in names(S)) {
   y <- as.numeric(S[[nm]])
   t <- as.numeric(names(S[[nm]]))
@@ -100,6 +114,8 @@ for (nm in names(S)) {
   }
 }
 R <- do.call(rbind, res)
+# Ergebnis speichern. Regel: Vorhersagewert, wenn der Skill bei mindestens 2 der 3 Stichjahre über
+# der 95-%-Schwelle liegt.
 write.csv(R, here::here("harmonic_test", "out", "oos_richards_skill.csv"), row.names = FALSE)
 cat("\nharmonic has forecast value with Richards trend (skill > null95 at >= 2 of 3 cut-offs):\n")
 print(tapply(!is.na(R$skill) & R$skill > R$null95, R$series, sum) >= 2)

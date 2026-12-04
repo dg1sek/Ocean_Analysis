@@ -1,4 +1,7 @@
 # funktionen_solar.R -- Sonnenaktivitaet, Knoten (Minima) und sonnen-gekoppelter Trend.
+# Sonnenflecken zu einer Monatsreihe der Strahlung (wie in Alfs Sun_power.R): Tageswerte, auf ein
+# Tagesraster interpolieren, glatt anpassen (GAM), zu Monatsmitteln, in Gesamtstrahlung (TSI)
+# umrechnen, Abweichung vom Mittel (SI).
 solar_monatsreihe <- function(datei_sonnenflecken) {
   # Wie Sun_power.R: Tageswerte -> Spline -> negative-binomial GAM -> Monatsmittel -> TSI -> SI (Abweichung vom Mittel)
   sn <- read.csv2(datei_sonnenflecken, header = FALSE, dec = ".",
@@ -21,8 +24,11 @@ solar_monatsreihe <- function(datei_sonnenflecken) {
   monat$SI  <- monat$TSI - mean(monat$TSI)
   monat
 }
+# Lokale Minima einer Reihe (Vorzeichen der Steigung wechselt von minus nach plus).
 finde_minima <- function(x) which(diff(sign(diff(x))) == 2) + 1   # lokale Minima
 solar_knoten <- function(solar_monat) solar_monat$zeit_monat[finde_minima(solar_monat$SI)]
+# Kubischer Spline mit Knoten an den Sonnenminima, an die Anomalie angepasst. Alle Knoten wie im
+# Original, auch die außerhalb des Datenbereichs.
 solarer_trend <- function(zeit, anomalie, knoten) {
   # kubischer B-Spline mit Knoten an den Sonnenminima; ALLE Knoten wie im Original (auch die ausserhalb des Datenbereichs)
   as.numeric(predict(lm(anomalie ~ splines::bs(zeit, knots = knoten, degree = 3))))

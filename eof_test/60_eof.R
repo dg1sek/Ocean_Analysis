@@ -9,10 +9,13 @@
 #          out/eof_fig.png; out/eof_pcs_fig.png; out/eof_line_map.png
 # Vorher auszuführen: keine (braucht die ERSST-Datei)
 # ------------------------------------------------------------------------------------
+# terra liest die ERSST-Datei; alf_tools.R enthält Alfs sin_scan() und null_scan().
 suppressMessages(library(terra))
 source(here::here("eof_test", "R", "alf_tools.R"))
 source(here::here("eof_test", "R", "read_nc.R"))
+# Fester Zufallsstart (reproduzierbare Zufallsreihen).
 set.seed(2026)
+# Hilfsfunktion: von mehreren möglichen Pfaden den ersten nehmen, der existiert.
 fe <- function(...) {
   p <- c(...)
   p[file.exists(p)][1]
@@ -21,6 +24,7 @@ E <- fe(here::here("eof_test", "data", "ersst.v6.sst.mnmean.nc"),
     here::here("followup", "data", "ersst.v6.sst.mnmean.nc"),
     here::here("thermostat", "data", "ersst.v6.sst.mnmean.nc"),
         here::here("regional_test", "data", "ersst.v6.sst.mnmean.nc"))
+# Schutzzeile: ohne ERSST-Datei Abbruch mit Hinweis zum Download.
 if (is.na(E)) stop("ERSSTv6-Datei fehlt -- zuerst Rscript regional_test/00_download_ersst.R ausführen")
 stopifnot(!is.na(E))
 r <- tryCatch(rast(E, subds = "sst"),
@@ -32,28 +36,40 @@ mo <- as.integer(format(tm, "%m"))
 S <- values(r)
 S[S < -5 | S > 45] <- NA
 xy <- xyFromCell(r, 1:ncell(r))
+# Abweichungen (Anomalien) vom Mittel 1991-2020 je Gitterzelle und Kalendermonat.
 inb <- yr >= 1991 & yr <= 2020
 A <- S
 for (m in 1:12) A[, mo == m] <- S[, mo == m] - rowMeans(S[, inb & mo == m], na.rm = TRUE)
+# Jahresmittel je Zelle (Matrix Zellen mal Jahre). Fehlt ein Monat, ist das Jahr für diese Zelle NA.
 years <- sort(unique(yr))
 years <- years[years <= 2025]
 Y <- sapply(years, function(y) rowMeans(A[, yr == y,
     drop = FALSE]))      # cell x year (NA if any month missing -> NA)
+# Nino3.4-Jahresmittel (aus Skript 10 von regional_test), um die Hauptkomponenten mit ENSO zu
+# vergleichen.
 nino <- tapply(read.csv(here::here("eof_test", "data", "regional_monthly_ersst.csv"))$NINO34,
     read.csv(here::here("eof_test", "data", "regional_monthly_ersst.csv"))$year, mean)
+# Eine EOF-Analyse (Hauptkomponentenanalyse der Karten): ab Jahr y0, mit oder ohne Abzug des
+# globalen Mittels (remove_mean), tag = Name der Variante.
 run <- function(y0, remove_mean, tag) {
   k <- years >= y0
   yy <- years[k]
   X <- Y[, k]
+  # Nur Zellen, die in allen Jahren Werte haben.
   ok <- which(rowSums(is.na(X)) == 0)
   X <- X[ok, ]
   lat <- xy[ok, 2]
   lon <- xy[ok, 1]
+  # Gewicht je Zelle: Wurzel aus cos(Breite), damit Zellen nach ihrer Fläche zählen.
   w <- sqrt(cos(lat*pi/180))
   if (remove_mean) X <- sweep(X, 2, colSums(X * w^2) / sum(w^2))
   X <- X - rowMeans(X)
   Z <- t(X * w)                                      # year x cell
+  # Singulärwertzerlegung: Zerlegt die Daten in räumliche Muster (EOFs) und deren zeitliche Verläufe
+  # (PCs).
   sv <- svd(Z, nu = 8, nv = 8)
+  # frac = Anteil der Varianz je Komponente. pcs = Zeitverläufe, auf Streuung 1 normiert; eofs =
+  # Muster in Kelvin je 1 Streuung der PC.
   lam <- sv$d^2
   frac <- lam / sum(lam)
   N <- length(yy)
@@ -61,11 +77,16 @@ run <- function(y0, remove_mean, tag) {
   sdp <- apply(pcs, 2, sd)
   pcs <- sweep(pcs, 2, sdp, "/")
   eofs <- X %*% pcs / (N - 1)                                              # pattern: K per 1 sd of the PC (regression)
+  # Trägheit (AR(1)) jeder PC und daraus die effektive Zahl unabhängiger Jahre Ns.
   phi <- apply(pcs, 2, function(p) sum(p[-1]*p[-N]) / sum(p^2))
   Ns <- N * (1 - phi^2) / (1 + phi^2)
+  # North-Test: eine Komponente ist vom nächsten Eigenwert unterscheidbar, wenn der Abstand größer
+  # ist als der Stichprobenfehler. Sonst sind zwei Muster nicht trennbar.
   sep <- sapply(1:7, function(i) lam[i] - lam[i+1] > lam[i] * sqrt(2 / Ns[i]))
   cat(sprintf("\n== %s: %d cells, %d yr (%d-2025) ==\n", tag, length(ok), N, y0))
   cat("variance %:", round(100*frac[1:8], 1), "\nseparable from next (North):", sep, "\n")
+  # Auf die ersten fünf PCs den Sinus-Scan (Periode 60-100 Jahre) und den Rauschtest anwenden.
+  # r_nino = Korrelation mit Nino3.4.
   sc <- lapply(1:5, function(i) {
     s <- sin_scan(pcs[, i], yy, 60:100, 2)
     j <- which.max(s$dAIC)
@@ -78,6 +99,7 @@ run <- function(y0, remove_mean, tag) {
   sc <- do.call(rbind, sc)
   print(sc, row.names = FALSE)
   # E5 lagged cross-correlations
+  # E5: Kreuzkorrelation der PCs 1-4 untereinander mit Verschiebung von -15 bis +15 Jahren.
   pairs <- t(combn(1:4, 2))
   lagcc <- do.call(rbind, lapply(1:nrow(pairs), function(q) {
     a <- pcs[, pairs[q, 1]]
@@ -91,11 +113,13 @@ run <- function(y0, remove_mean, tag) {
   list(sc = sc, lagcc = lagcc, pcs = pcs, yy = yy, eofs = eofs, lon = lon, lat = lat, frac = frac,
       ok = ok, X = X, w = w)
 }
+# Vier Varianten rechnen: ab 1900 und ab 1850, jeweils mit und ohne Abzug des globalen Mittels.
 res <- list()
 for (v in list(list(1900, FALSE, "V1_1900"), list(1900, TRUE, "V2_1900_noglobalmean"),
     list(1850, FALSE, "V1_1850"), list(1850, TRUE, "V2_1850_noglobalmean"))) res[[v[[3]]]] <- run(v[[1]],
         v[[2]],
         v[[3]])
+# Ergebnistabellen und Zeitverläufe speichern.
 write.csv(do.call(rbind, lapply(res, `[[`, "sc")), here::here("eof_test", "out", "eof_modes.csv"),
     row.names = FALSE)
 write.csv(do.call(rbind, lapply(res, `[[`, "lagcc")),
@@ -103,6 +127,8 @@ write.csv(do.call(rbind, lapply(res, `[[`, "lagcc")),
 for (nm in names(res)) write.csv(data.frame(year = res[[nm]]$yy, round(res[[nm]]$pcs[, 1:5], 4)),
     sprintf(here::here("eof_test", "out", "eof_pcs_%s.csv"), nm), row.names = FALSE)
 # E3: where does the line live? per-cell sinusoid amplitude, 1900-2025
+# E3: Wo sitzt die Linie? Für jede Zelle einen Sinus der gefundenen Periode (sonst 76 Jahre) mit
+# quadratischem Trend anpassen und die Amplitude speichern.
 rr <- res[["V1_1900"]]
 best <- rr$sc$best_P[rr$sc$p < .05]
 Pst <- if (length(best)) best[1] else 76
@@ -120,6 +146,8 @@ amp <- sqrt(cf[4, ]^2 + cf[5, ]^2)
 write.csv(data.frame(lon = rr$lon, lat = rr$lat, amp = amp),
     here::here("eof_test", "out", "eof_line_amp_map.csv"), row.names = FALSE)
 # figures
+# Ab hier Abbildungen: Hilfsfunktion für Karten, danach Muster der EOFs 1-4, Zeitverläufe und die
+# Amplitudenkarte.
 mp <- function(lon, lat, z, main, zl) {
   zz <- pmin(pmax(z, -zl), zl)
   plot(lon, lat, pch = 15, cex = 0.45,
