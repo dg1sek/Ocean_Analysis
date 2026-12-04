@@ -28,7 +28,7 @@ sin_scan <- function(y, t, periods, trend_order = 2, phi = NULL) {
     f <- lm.fit(cbind(Xw, pw(S)), yw)
     cf <- f$coefficients[ncol(Xw) + 1:2]
     c(amp = sqrt(sum(cf^2)), phase = atan2(cf[2], cf[1]), dAIC = n * log(rss0 / sum(f$residuals^2)) - 6)
-      }, numeric(3)))
+  }, numeric(3)))
   data.frame(period = periods, res, phi = phi)
 }
 null_scan <- function(y, t, periods, trend_order = 2, nsim = 300, seed = 2026) {
@@ -82,8 +82,8 @@ ssa_periods <- function(x, L, nmax = 20, dt = 1) {
     if (is.null(pe)) return(NULL)
     data.frame(pair = paste(g, collapse = "+"), share_pct = round(100 * sum(ev[g]), 1),
         period = (1 / pe$frequencies[[1]] * dt)[1], modulus = pe$moduli[[1]][1])
-})
-do.call(rbind, out)
+  })
+  do.call(rbind, out)
 }
 # annual sunspot number from the SILSO monthly file (calendar years with 12 months)
 annual_ssn <- function(f = SILSO_FILE) {
@@ -105,7 +105,7 @@ solar_lag_fit <- function(year, y, ssn, lags = 0:6, trend_order = 2) {
     b <- tail(coef(f), 1)
     se <- sqrt(tail(diag(f$var.coef), 1))
     data.frame(lag = L, K_per_100ssn = b, se = se, p = 2 * pnorm(-abs(b / se)))
-      })
+  })
   do.call(rbind, out)
 }
 # Second null: spectral-synthesis surrogates with a power-law spectrum fitted ONLY to periods of 2-30 yr and

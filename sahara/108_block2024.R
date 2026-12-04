@@ -35,7 +35,7 @@ cell <- function(arr) mapply(function(i, j) arr[i, j], il, ia)
 annual <- sapply(1981:2023, function(y) {
   s <- apply(P[, , cy == y, drop = FALSE], c(1, 2), sum)
   cell(s)
-    })
+})
 mean_annual <- rowMeans(annual, na.rm = TRUE)
 sepY <- function(y) cell(P[, , cy == y & cm == 9, drop = FALSE][, , 1])
 rat24 <- sepY(2024)/mean_annual
@@ -89,7 +89,7 @@ diffboot <- function(z, blk, B = 2000) {
     zz <- z[idx]
     if (sum(b & !is.na(zz)) < 3 || sum(!b & !is.na(zz)) < 3) NA else mean(zz[b],
         na.rm = TRUE) - mean(zz[!b], na.rm = TRUE)
-      })
+  })
   quantile(dd, c(.025, .975), na.rm = TRUE)
 }
 z24 <- zscore(2024, 2001:2023)
@@ -127,12 +127,12 @@ for (y in 2001:2023) {
   nb <- sum(bl & ok)
   if (nb >= 1) ctl <- rbind(ctl,
       data.frame(year = y, n_block = nb, share_z2_block = round(mean(rr$z[bl & ok] > 2), 3),
-      mean_z_block = round(mean(rr$z[bl & ok]), 2),
-      mean_z_outside = round(mean(rr$z[!bl & ok]), 2),
-      diff = round(mean(rr$z[bl & ok]) - mean(rr$z[!bl & ok]), 2),
-      gain_block = round(mean(rr$gain[bl & ok]), 4))) else ctl <- rbind(ctl,
-      data.frame(year = y, n_block = 0, share_z2_block = NA, mean_z_block = NA,
-      mean_z_outside = NA, diff = NA, gain_block = NA))
+          mean_z_block = round(mean(rr$z[bl & ok]), 2),
+          mean_z_outside = round(mean(rr$z[!bl & ok]), 2),
+          diff = round(mean(rr$z[bl & ok]) - mean(rr$z[!bl & ok]), 2),
+          gain_block = round(mean(rr$gain[bl & ok]), 4))) else ctl <- rbind(ctl,
+              data.frame(year = y, n_block = 0, share_z2_block = NA, mean_z_block = NA,
+                  mean_z_outside = NA, diff = NA, gain_block = NA))
 }
 print(ctl, row.names = FALSE)
 cat(sprintf("2024: n %d, share z>2 %.3f, diff %.2f, gain %.4f\n", sum(b), sh_b, dm, gb))

@@ -29,13 +29,13 @@ d$sw <- sin(w*t)
 best <- NULL
 for (nu0 in c(.3, .6, 1.5, 3)) for (k0 in c(2, 4,
     8)) {
-  m <- tf(y ~ A + (K - A)/(1 + nu*exp(-Bc*(t - t0)))^(1/nu) + alpha*cw + beta*sw,
-      d, start = list(A = coef(m1)[["A"]], K = k0, nu = nu0, t0 = coef(m1)[["t0"]],
-  alpha = .02, beta = .02),
-lower = c(A = -3, K = .2, nu = .05, t0 = 1850, alpha = -2, beta = -2),
-upper = c(A = 1, K = 50, nu = 10, t0 = 2200, alpha = 2, beta = 2), control = ctl)
-if (!is.null(m) && (is.null(best) || sum(resid(m)^2) < sum(resid(best)^2))) best <- m
-}
+      m <- tf(y ~ A + (K - A)/(1 + nu*exp(-Bc*(t - t0)))^(1/nu) + alpha*cw + beta*sw,
+          d, start = list(A = coef(m1)[["A"]], K = k0, nu = nu0, t0 = coef(m1)[["t0"]],
+              alpha = .02, beta = .02),
+          lower = c(A = -3, K = .2, nu = .05, t0 = 1850, alpha = -2, beta = -2),
+          upper = c(A = 1, K = 50, nu = 10, t0 = 2200, alpha = 2, beta = 2), control = ctl)
+      if (!is.null(m) && (is.null(best) || sum(resid(m)^2) < sum(resid(best)^2))) best <- m
+    }
 stopifnot(!is.null(best))
 cat("Richards + 75.8-yr harmonic (monthly): ")
 print(round(coef(best), 3))
@@ -49,7 +49,7 @@ pe <- parestimate(s, groups = groups, method = "esprit")
 per_months <- sapply(pe, function(x) {
   pp <- try(x$periods, silent = TRUE)
   if (inherits(pp, "try-error")) NA else paste(round(pp/12, 1), collapse = "/")
-    })
+})
 cat("\nparestimate on the SSA of the RESIDUALS (periods in years; negative or Inf = no oscillation):\n")
 print(per_months)
 U <- s$U[, 1:10]
@@ -80,7 +80,7 @@ sur <- t(replicate(NS, {
       method = "recursive"))[-(1:200)]
   Cs <- lagcov(e)
   colSums(Ue * (Cs %*% Ue))
-    }))
+}))
 hi <- apply(sur, 2, quantile, .95)
 tab <- data.frame(k = 1:12, share_pct = round(100*lam/sum(eg$values), 1),
     period_yr = round(apply(Ue, 2, fp), 1), eigenvalue = round(lam, 4), surrogate95 = round(hi, 4),

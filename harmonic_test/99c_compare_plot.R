@@ -13,16 +13,16 @@ png(here::here("harmonic_test", "out", "alf_chain_resid_groups.png"), 2000, 1000
 par(mfrow = c(2, 1), mar = c(3, 4, 2, 1))
 for (nm in c("res59", "res758")) {
   r <- ch[[nm]]
-s <- ssa(r, L = L)
-rc <- reconstruct(s, groups = list(base = 1:2, Har2 = 3:7, Har3 = 4:6, Har4 = 8:9, Full = 1:40))
-b <- as.numeric(rc$base)
-pk <- t[which(diff(sign(diff(b))) == -2) + 1]
-tr <- t[which(diff(sign(diff(b))) == 2) + 1]
-cat(nm, ": base maxima at", round(pk, 0), " minima at", round(tr, 0), " | sd(full) =",
-    round(sd(rc$Full), 3), " range(Full) =", round(range(rc$Full), 2), "\n")
-matplot(t, cbind(rc$base, rc$Har2, rc$Har3, rc$Har4, rc$Full), type = "l", lty = 1,
-    col = c(2, 3, 4, 6, "olivedrab"), ylab = "resid",
-    main = paste("Rebuild with",
-    if (nm == "res59") "period = index 59 (as in his script)" else "period = 75.8 yr"))
+  s <- ssa(r, L = L)
+  rc <- reconstruct(s, groups = list(base = 1:2, Har2 = 3:7, Har3 = 4:6, Har4 = 8:9, Full = 1:40))
+  b <- as.numeric(rc$base)
+  pk <- t[which(diff(sign(diff(b))) == -2) + 1]
+  tr <- t[which(diff(sign(diff(b))) == 2) + 1]
+  cat(nm, ": base maxima at", round(pk, 0), " minima at", round(tr, 0), " | sd(full) =",
+      round(sd(rc$Full), 3), " range(Full) =", round(range(rc$Full), 2), "\n")
+  matplot(t, cbind(rc$base, rc$Har2, rc$Har3, rc$Har4, rc$Full), type = "l", lty = 1,
+      col = c(2, 3, 4, 6, "olivedrab"), ylab = "resid",
+      main = paste("Rebuild with",
+          if (nm == "res59") "period = index 59 (as in his script)" else "period = 75.8 yr"))
 }
 dev.off()

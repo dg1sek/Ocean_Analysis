@@ -17,14 +17,14 @@ run <- function(Kmax) {
   res <- NULL
   for (nu0 in c(.3, .6, 1.5, 3, 6)) for (K0 in c(2, 4, 8, 15)) for (B0 in c(.03, .06, .1, .15,
       .25)) {
-    K0c <- min(K0,
-        Kmax)
-    m <- tf(y ~ A + (K - A)/(1 + nu*exp(-B*(t - t0)))^(1/nu) + alpha*cw + beta*sw, d,
-        start = list(A = -.17, K = K0c, nu = nu0, B = B0, t0 = 2017, alpha = .02, beta = .02),
-        lower = c(A = -3, K = .2, nu = .05, B = .001, t0 = 1850, alpha = -2, beta = -2),
-        upper = c(A = 1, K = Kmax, nu = 10, B = 2, t0 = 2250, alpha = 2, beta = 2), control = ctl)
-    if (!is.null(m)) res <- rbind(res, c(rss = sum(resid(m)^2), coef(m)))
-  }
+        K0c <- min(K0,
+            Kmax)
+        m <- tf(y ~ A + (K - A)/(1 + nu*exp(-B*(t - t0)))^(1/nu) + alpha*cw + beta*sw, d,
+            start = list(A = -.17, K = K0c, nu = nu0, B = B0, t0 = 2017, alpha = .02, beta = .02),
+            lower = c(A = -3, K = .2, nu = .05, B = .001, t0 = 1850, alpha = -2, beta = -2),
+            upper = c(A = 1, K = Kmax, nu = 10, B = 2, t0 = 2250, alpha = 2, beta = 2), control = ctl)
+        if (!is.null(m)) res <- rbind(res, c(rss = sum(resid(m)^2), coef(m)))
+      }
   res[order(res[, 1]), ]
 }
 cat("C1 two-step reference RSS 17.351 (99a), B = 0.103\n")
@@ -66,17 +66,17 @@ bf <- coef(m1)[["B"]]
 d$bf <- bf
 m2 <- tf(y ~ A + (K - A)/(1 + nu*exp(-bf*(t - t0)))^(1/nu), d, start = list(A = coef(m1)[["A"]],
     K = coef(m1)[["K"]],
-nu = 1, t0 = coef(m1)[["t0"]]),
-lower = c(A = -3, K = .2, nu = .05, t0 = min(t)),
-upper = c(A = 1, K = 8, nu = 10, t0 = max(t) + 50), control = nls.lm.control(maxiter = 500))
+    nu = 1, t0 = coef(m1)[["t0"]]),
+    lower = c(A = -3, K = .2, nu = .05, t0 = min(t)),
+    upper = c(A = 1, K = 8, nu = 10, t0 = max(t) + 50), control = nls.lm.control(maxiter = 500))
 m3 <- tf(y ~ A + (K - A)/(1 + nu*exp(-bf*(t - t0)))^(1/nu) + alpha*cw + beta*sw, d,
     start = list(A = coef(m2)[["A"]], K = coef(m2)[["K"]],
-nu = coef(m2)[["nu"]],
-t0 = coef(m2)[["t0"]],
-alpha = .02, beta = .02),
-lower = c(A = -3, K = .2, nu = .05, t0 = min(t), alpha = -2, beta = -2),
-upper = c(A = 1, K = 8, nu = 10, t0 = max(t) + 50, alpha = 2, beta = 2),
-control = nls.lm.control(maxiter = 500, ftol = 1e-8, ptol = 1e-8))
+        nu = coef(m2)[["nu"]],
+        t0 = coef(m2)[["t0"]],
+        alpha = .02, beta = .02),
+    lower = c(A = -3, K = .2, nu = .05, t0 = min(t), alpha = -2, beta = -2),
+    upper = c(A = 1, K = 8, nu = 10, t0 = max(t) + 50, alpha = 2, beta = 2),
+    control = nls.lm.control(maxiter = 500, ftol = 1e-8, ptol = 1e-8))
 r <- resid(m3)
 cat(sprintf("\nC1 refit RSS %.3f; summary p-values:\n", sum(r^2)))
 print(round(coef(summary(m3)), 4))

@@ -14,7 +14,7 @@ suppressMessages({
   library(MASS)
   library(zoo)
   library(itsmr)
-    })
+})
 set.seed(2026)
 # ---- A1 solar power as in Sun_power.R
 sn <- read.csv2(here::here("harmonic_test", "data", "solar", "SN_d_tot_V2.0.csv"), header = FALSE,
@@ -58,19 +58,19 @@ fit_log <- function(t, y) nlsLM(y ~ A + (K - A)/(1 + exp(-B*(t - t0))), data.fra
     start = list(A = min(y), K = max(y) + .5, B = .1, t0 = median(t)), control = ctl)
 fit_rf <- function(t, y, bf, il) nlsLM(y ~ A + (K - A)/(1 + nu*exp(-bf*(t - t0)))^(1/nu),
     data.frame(t = t, y = y), start = list(A = il[["A"]], K = il[["K"]],
-nu = 1, t0 = il[["t0"]]),
-lower = c(A = -3, K = .2, nu = .05, t0 = min(t)),
-upper = c(A = 1, K = 8, nu = 10, t0 = max(t) + 50), control = ctl)
+        nu = 1, t0 = il[["t0"]]),
+    lower = c(A = -3, K = .2, nu = .05, t0 = min(t)),
+    upper = c(A = 1, K = 8, nu = 10, t0 = max(t) + 50), control = ctl)
 fit_rh <- function(t, y, bf, ir, p) {
   w <- 2*pi/p
   nlsLM(y ~ A + (K - A)/(1 + nu*exp(-bf*(t - t0)))^(1/nu) + alpha*cw + beta*sw,
       data.frame(t = t, y = y, cw = cos(w*t), sw = sin(w*t)), start = list(A = ir[["A"]], K = ir[["K"]],
-  nu = ir[["nu"]],
-t0 = ir[["t0"]],
-alpha = .02, beta = .02),
-lower = c(A = -3, K = .2, nu = .05, t0 = min(t), alpha = -2, beta = -2),
-upper = c(A = 1, K = 8, nu = 10, t0 = max(t) + 50, alpha = 2, beta = 2),
-control = nls.lm.control(maxiter = 500, ftol = 1e-8, ptol = 1e-8))
+          nu = ir[["nu"]],
+          t0 = ir[["t0"]],
+          alpha = .02, beta = .02),
+      lower = c(A = -3, K = .2, nu = .05, t0 = min(t), alpha = -2, beta = -2),
+      upper = c(A = 1, K = 8, nu = 10, t0 = max(t) + 50, alpha = 2, beta = 2),
+      control = nls.lm.control(maxiter = 500, ftol = 1e-8, ptol = 1e-8))
 }
 ml <- fit_log(t_vec, trend.solar)
 pl <- coef(ml)
@@ -84,8 +84,8 @@ print(round(pr, 3))
 p_grid <- seq(70, 85, by = .1)
 sc <- do.call(rbind, lapply(p_grid,
     function(p) {
-  m <- tryCatch(fit_rh(t_vec, trend.solar, bfix, pr, p), error = function(e) NULL)
-  data.frame(period = p, rss = if (is.null(m)) NA else sum(resid(m)^2))
+      m <- tryCatch(fit_rh(t_vec, trend.solar, bfix, pr, p), error = function(e) NULL)
+      data.frame(period = p, rss = if (is.null(m)) NA else sum(resid(m)^2))
     }))
 rss.min <- which.min(sc$rss)
 cat("which.min(rss) =", rss.min, " -> p_grid[idx] =", p_grid[rss.min], "\n")

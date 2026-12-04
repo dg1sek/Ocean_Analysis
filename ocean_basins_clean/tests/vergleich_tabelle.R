@@ -2,7 +2,7 @@
 suppressMessages({
   library(tidyverse)
   library(Rssa)
-    })
+})
 for (f in list.files("R", pattern = "\\.R$", full.names = TRUE)) source(f)
 o <- readRDS("out/04_original_lauf.rds")
 e1 <- readRDS("out/01_anomalie_solartrend.rds")$reihe

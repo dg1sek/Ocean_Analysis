@@ -9,7 +9,7 @@ for (f in c("data/chirps_sahara.nc")) if (!file.exists(here::here("sahara", f)))
 suppressMessages({
   library(ncdf4)
   library(terra)
-    })
+})
 set.seed(2026)
 GP <- Sys.getenv("GPCC_FILE", here::here("sahara", "data", "gpcc_v2020_1x1.nc"))   # GPCC v2020 1 deg, see README
 sst <- read.csv(here::here("harmonic_test", "data", "regional_monthly_ersst.csv"))
@@ -27,7 +27,7 @@ trend_ci <- function(y, yr) {
   b <- coef(summary(f))[2, 1:2]
   tq <- qt(.975, ne - 2)
   c(slope = b[[1]], lo = b[[1]] - tq*b[[2]]*sqrt(n/ne), hi = b[[1]] + tq*b[[2]]*sqrt(n/ne),
-phi = phi, n_eff = ne)
+      phi = phi, n_eff = ne)
 }
 corr_ne <- function(x, y) {
   r <- cor(x, y)
@@ -57,28 +57,28 @@ boxmean <- function(P, lo, la, ix) {
   apply(P[li, la_i, ix, drop = FALSE], 3, function(m) {
     ww <- matrix(rep(w, each = length(li)), length(li))
     weighted.mean(m, ww, na.rm = TRUE)
-      })
+  })
 }
 yrs <- 1981:2024
 boxes <- list(SAHEL = c(10, 18), SSAH = c(18, 25), CORE = c(25, 32))
 J <- list()
 for (b in names(boxes)) {
   mm <- boxmean(P, c(-17, 40), boxes[[b]], seq_along(yr))
-J[[b]] <- sapply(yrs, function(y) sum(mm[yr == y & mo %in% 6:9]))
+  J[[b]] <- sapply(yrs, function(y) sum(mm[yr == y & mo %in% 6:9]))
 }
 cat("\n=== Q1 JJAS rain trend 1981-2024 (CHIRPS) ===\n")
 q1 <- NULL
 for (b in names(J)) {
   y <- J[[b]]
-m0 <- mean(y[yrs <= 2010])
-ci <- trend_ci(y, yrs)
-q1 <- rbind(q1, data.frame(box = b, mean_1981_2010_mm = round(m0, 1),
-    slope_mm_per_dec = round(10*ci["slope"], 2), lo = round(10*ci["lo"], 2),
-    hi = round(10*ci["hi"], 2), pct_per_dec = round(1000*ci["slope"]/m0, 1),
-    pct_lo = round(1000*ci["lo"]/m0, 1), pct_hi = round(1000*ci["hi"]/m0, 1),
-    phi = round(ci["phi"], 2), n_eff = round(ci["n_eff"], 1),
-    mean_1981_99 = round(mean(y[yrs <= 1999]), 1),
-    mean_2000_24 = round(mean(y[yrs >= 2000]), 1), supported = ci["lo"] > 0))
+  m0 <- mean(y[yrs <= 2010])
+  ci <- trend_ci(y, yrs)
+  q1 <- rbind(q1, data.frame(box = b, mean_1981_2010_mm = round(m0, 1),
+      slope_mm_per_dec = round(10*ci["slope"], 2), lo = round(10*ci["lo"], 2),
+      hi = round(10*ci["hi"], 2), pct_per_dec = round(1000*ci["slope"]/m0, 1),
+      pct_lo = round(1000*ci["lo"]/m0, 1), pct_hi = round(1000*ci["hi"]/m0, 1),
+      phi = round(ci["phi"], 2), n_eff = round(ci["n_eff"], 1),
+      mean_1981_99 = round(mean(y[yrs <= 1999]), 1),
+      mean_2000_24 = round(mean(y[yrs >= 2000]), 1), supported = ci["lo"] > 0))
 }
 print(q1, row.names = FALSE)
 write.csv(q1, here::here("sahara", "out", "q1_trend.csv"), row.names = FALSE)
@@ -86,7 +86,7 @@ cat("\n=== Q2 Sep 2024 against the cell's mean annual total ===\n")
 ann <- sapply(1981:2023, function(y) {
   i <- which(yr == y)
   apply(P[, , i, drop = FALSE], c(1, 2), sum)
-    }, simplify = "array")
+}, simplify = "array")
 annm <- apply(ann, c(1, 2), mean, na.rm = TRUE)
 sep24 <- P[, , which(yr == 2024 & mo == 9)]
 cat("check: Sep-2024 months found:", sum(yr == 2024 & mo == 9), "\n")
@@ -120,13 +120,13 @@ S <- sapply(c("NATL_SUBTROP", "NATL_SUBPOLAR", "MED"), jj_sst, yrs = yrs)
 q3 <- NULL
 for (b in c("SAHEL", "SSAH")) for (s in colnames(S)) {
   x <- J[[b]]
-y <- S[, s]
-a <- corr_ne(x, y)
-d <- corr_ne(resid(lm(x ~ yrs)), resid(lm(y ~ yrs)))
-fd <- corr_ne(diff(x), diff(y))
-q3 <- rbind(q3, data.frame(rain = b, sst = s, r_raw = round(a["r"], 2),
-    r_detrended = round(d["r"], 2), n_eff = round(d["n_eff"], 1), p_detr = signif(d["p"], 2),
-    r_first_diff = round(fd["r"], 2), p_fd = signif(fd["p"], 2)))
+  y <- S[, s]
+  a <- corr_ne(x, y)
+  d <- corr_ne(resid(lm(x ~ yrs)), resid(lm(y ~ yrs)))
+  fd <- corr_ne(diff(x), diff(y))
+  q3 <- rbind(q3, data.frame(rain = b, sst = s, r_raw = round(a["r"], 2),
+      r_detrended = round(d["r"], 2), n_eff = round(d["n_eff"], 1), p_detr = signif(d["p"], 2),
+      r_first_diff = round(fd["r"], 2), p_fd = signif(fd["p"], 2)))
 }
 print(q3, row.names = FALSE)
 write.csv(q3, here::here("sahara", "out", "q3_link.csv"), row.names = FALSE)
@@ -148,7 +148,7 @@ mmg <- apply(GGa, 3, function(m) {
   m[m < 0 | m > 5000] <- NA
   ww <- matrix(rep(w, each = nrow(m)), nrow(m))
   weighted.mean(m, ww, na.rm = TRUE)
-    })
+})
 gy <- as.integer(format(gt, "%Y"))
 gm <- as.integer(format(gt, "%m"))
 yg <- 1901:2019
@@ -181,7 +181,7 @@ sim <- replicate(1000, {
   e <- as.numeric(stats::filter(rnorm(length(JG) + 100, 0, sdi), ph,
       method = "recursive"))[-(1:100)]
   pgm(e)[1]
-    })
+})
 cat(sprintf("Q4b Sahel JJAS 1901-2019: strongest periodogram value in 60-100 yr at %.0f yr; AR(1) phi %.2f; p = %.3f (1000 surrogates)\n",
     ob[2], ph, mean(sim >= ob[1])))
 run <- function(x, k = 20) stats::filter(x, rep(1/k, k), sides = 2)

@@ -79,16 +79,16 @@ skills <- function(y) sapply(c(1950, 1975, 2000), function(Y) {
   c1 <- lm.fit(design(t[tr], P), y[tr])$coefficients
   yf <- y[!tr]
   1 - sum((yf - design(t[!tr], P) %*% c1)^2)/sum((yf - design(t[!tr]) %*% c0)^2)
-    })
+})
 thr <- c(0.53, 0.50, 0.39)
 one <- function(scen) {
   y <- make_series(scen)
   o <- scanb(y)
   p1 <- mean(null_max(y, "AR1") >= o[["g"]])
-p2 <- mean(null_max(y, "AR2") >= o[["g"]])
-sk <- skills(y)
-c(P = o[["P"]], gain = o[["g"]], p_ar1 = p1, p_ar2 = p2, pass_fc = as.numeric(sum(sk > thr) >= 2),
-sk1 = sk[1], sk2 = sk[2], sk3 = sk[3])
+  p2 <- mean(null_max(y, "AR2") >= o[["g"]])
+  sk <- skills(y)
+  c(P = o[["P"]], gain = o[["g"]], p_ar1 = p1, p_ar2 = p2, pass_fc = as.numeric(sum(sk > thr) >= 2),
+      sk1 = sk[1], sk2 = sk[2], sk3 = sk[3])
 }
 NS <- 400
 res <- list()
@@ -98,10 +98,10 @@ for (scen in c("S0", "S1a", "S1b", "S2")) {
   m <- as.data.frame(m)
   m$scen <- scen
   res[[scen]] <- m
-fl1 <- m$P >= 60 & m$P <= 90 & m$p_ar1 < .05
-fl2 <- m$P >= 60 & m$P <= 90 & m$p_ar2 < .05
-cat(sprintf("%-4s n = %d | flagged (60-90 yr, p<0.05): AR(1) null %.1f %%, AR(2) null %.1f %% | median AIC gain %.1f (90th pct %.1f) | forecast rule passes %.1f %%\n",
-    scen, NS, 100*mean(fl1), 100*mean(fl2), median(m$gain), quantile(m$gain, .9), 100*mean(m$pass_fc)))
+  fl1 <- m$P >= 60 & m$P <= 90 & m$p_ar1 < .05
+  fl2 <- m$P >= 60 & m$P <= 90 & m$p_ar2 < .05
+  cat(sprintf("%-4s n = %d | flagged (60-90 yr, p<0.05): AR(1) null %.1f %%, AR(2) null %.1f %% | median AIC gain %.1f (90th pct %.1f) | forecast rule passes %.1f %%\n",
+      scen, NS, 100*mean(fl1), 100*mean(fl2), median(m$gain), quantile(m$gain, .9), 100*mean(m$pass_fc)))
 }
 R <- do.call(rbind, res)
 write.csv(R, here::here("harmonic_test", "out", "sim_results.csv"), row.names = FALSE)
@@ -112,6 +112,6 @@ pa2 <- mean(null_max(ymed, "AR2", 300) >= o[["g"]])
 cat(sprintf("\nreal MED (1850-2025): best period %d yr, AIC gain %.1f; p (AR(1) null) = %.3f, p (AR(2) null) = %.3f\n",
     o[["P"]],
     o[["g"]],
-pa1, pa2))
+    pa1, pa2))
 write.csv(data.frame(P = o[["P"]], gain = o[["g"]], p_ar1 = pa1, p_ar2 = pa2),
-here::here("harmonic_test", "out", "sim_real_med.csv"), row.names = FALSE)
+    here::here("harmonic_test", "out", "sim_real_med.csv"), row.names = FALSE)

@@ -44,31 +44,31 @@ skill1 <- function(y, t, Y) {
 res <- list()
 for (nm in names(S)) {
   y <- as.numeric(S[[nm]])
-t <- as.numeric(names(S[[nm]]))
-n <- length(y)
-for (Y in cuts) {
-  obs <- skill1(y, t, Y)
-  skill_obs <- as.numeric(obs["skill"])
-  P <- as.numeric(obs["P"])
-  tr <- t <= Y
-  ytr <- y[tr]
-  ttr <- t[tr]
-  s0 <- sin_scan(ytr, ttr, 60:100, 2)
-  phi <- s0$phi[1]
-  c0 <- pwfit(design(ttr), ytr, phi)
-  mu <- as.numeric(design(t) %*% c0)               # M0 trend extended over all years
-  r <- ytr - as.numeric(design(ttr) %*% c0)
-  sdi <- sd(r) * sqrt(1 - phi^2)
-  null <- replicate(NS, {
-    e <- as.numeric(stats::filter(rnorm(n + 100, 0, sdi), phi,
-        method = "recursive"))[-(1:100)]
-    as.numeric(skill1(mu + e, t, Y)["skill"])
-      })
-  res[[length(res)+1]] <- data.frame(series = nm, cut = Y, P_train = P,
-    skill = round(skill_obs, 3), null95 = round(quantile(null, .95), 3),
-    p = round(mean(null >= skill_obs), 3))
-print(res[[length(res)]], row.names = FALSE)
-}
+  t <- as.numeric(names(S[[nm]]))
+  n <- length(y)
+  for (Y in cuts) {
+    obs <- skill1(y, t, Y)
+    skill_obs <- as.numeric(obs["skill"])
+    P <- as.numeric(obs["P"])
+    tr <- t <= Y
+    ytr <- y[tr]
+    ttr <- t[tr]
+    s0 <- sin_scan(ytr, ttr, 60:100, 2)
+    phi <- s0$phi[1]
+    c0 <- pwfit(design(ttr), ytr, phi)
+    mu <- as.numeric(design(t) %*% c0)               # M0 trend extended over all years
+    r <- ytr - as.numeric(design(ttr) %*% c0)
+    sdi <- sd(r) * sqrt(1 - phi^2)
+    null <- replicate(NS, {
+      e <- as.numeric(stats::filter(rnorm(n + 100, 0, sdi), phi,
+          method = "recursive"))[-(1:100)]
+      as.numeric(skill1(mu + e, t, Y)["skill"])
+    })
+    res[[length(res)+1]] <- data.frame(series = nm, cut = Y, P_train = P,
+        skill = round(skill_obs, 3), null95 = round(quantile(null, .95), 3),
+        p = round(mean(null >= skill_obs), 3))
+    print(res[[length(res)]], row.names = FALSE)
+  }
 }
 R <- do.call(rbind, res)
 write.csv(R, here::here("harmonic_test", "out", "oos_skill.csv"), row.names = FALSE)

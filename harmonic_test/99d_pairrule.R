@@ -9,7 +9,7 @@ suppressMessages({
   library(Rssa)
   library(parallel)
   library(splines)
-    })
+})
 set.seed(2026, kind = "L'Ecuyer-CMRG")
 ch <- readRDS(here::here("harmonic_test", "out", "alf_chain.rds"))
 t <- ch$t
@@ -29,7 +29,7 @@ ml <- function(y, grid = seq(30, 130, by = .5)) {
   grid[which.min(sapply(grid, function(p) {
     w <- 2*pi/p
     sum(lm.fit(cbind(X0, cos(w*t), sin(w*t)), y)$residuals^2)
-      }))]
+  }))]
 }
 sim <- function(scen) {
   e <- as.numeric(arima.sim(list(ar = .5), N))
@@ -47,7 +47,7 @@ one <- function(scen, L) {
     f <- Mod(fft(c(v - mean(v), rep(0, 4*length(v)))))^2
     k <- which.max(f[2:(length(f) %/% 2)])
     length(c(v, rep(0, 4*length(v))))/k/12
-      })
+  })
   ks <- Filter(function(k) fp[k] > 20 && fp[k + 1] > 20, 3:12)
   if (!length(ks)) return(c(pair = NA, trip = NA, ml = ml(y), k = NA))
   best <- ks[which.max(sapply(ks, function(k) W[k, k + 1]))]

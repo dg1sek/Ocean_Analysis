@@ -44,30 +44,30 @@ hind <- function(Ymat, T0, detail = FALSE) {  # Ymat: N x 4 raw channels; return
   m4 <- rep(mean(tail(ytr, 10)), sum(te))
   fits <- lapply(Pg, function(P) sinfit(ytr, ttr, P))
   best <- fits[[which.min(sapply(fits, `[[`, "rss"))]]
-m2 <- pred_sin(best, tte)
-mse <- sapply(list(M0 = m0, M1 = m1, M2 = m2, M3 = m3, M4 = m4), function(m) mean((yte - m)^2))
-sk <- 1 - mse/mse["M0"]
-Dv <- sk["M2"] - max(sk[c("M1", "M3", "M4")])
-out <- list(skill = sk, D = unname(Dv), P = best$P)
-if (detail) {
-  n <- length(ytr)
-  rr <- sapply(fits, `[[`, "rss")
-  gain <- n*log(sum(resid(lm(ytr ~ ttr))^2)/rr) - 4
-  okP <- Pg[gain >= max(gain) - 3.84]
-  nxt <- function(f) {
-    tt <- seq(max(ttr) + 0.01, max(ttr) + 120, by = 0.1)
-    v <- pred_sin(f, tt)
-    i <- which(diff(sign(diff(v))) == -2) + 1
-    if (length(i)) tt[i[1]] + mean(yrs[tr]) else NA
-  }   # first local max after T0 (incl. trend)
-  ymax <- sapply(okP, function(P) nxt(sinfit(ytr, ttr, P)))
-  rm <- as.numeric(stats::filter(C, rep(1/11, 11), sides = 2))
-  rmi <- which.max(replace(rm, is.na(rm) | !te, -Inf))
-  out$detail <- list(P_best = best$P, P_interval = range(okP), max_pred_best = nxt(best),
-      max_pred_range = range(ymax, na.rm = TRUE), obs_max_year = yrs[rmi],
-      obs_at_edge = rmi >= max(which(!is.na(rm))) - 1)
-}
-out
+  m2 <- pred_sin(best, tte)
+  mse <- sapply(list(M0 = m0, M1 = m1, M2 = m2, M3 = m3, M4 = m4), function(m) mean((yte - m)^2))
+  sk <- 1 - mse/mse["M0"]
+  Dv <- sk["M2"] - max(sk[c("M1", "M3", "M4")])
+  out <- list(skill = sk, D = unname(Dv), P = best$P)
+  if (detail) {
+    n <- length(ytr)
+    rr <- sapply(fits, `[[`, "rss")
+    gain <- n*log(sum(resid(lm(ytr ~ ttr))^2)/rr) - 4
+    okP <- Pg[gain >= max(gain) - 3.84]
+    nxt <- function(f) {
+      tt <- seq(max(ttr) + 0.01, max(ttr) + 120, by = 0.1)
+      v <- pred_sin(f, tt)
+      i <- which(diff(sign(diff(v))) == -2) + 1
+      if (length(i)) tt[i[1]] + mean(yrs[tr]) else NA
+    }   # first local max after T0 (incl. trend)
+    ymax <- sapply(okP, function(P) nxt(sinfit(ytr, ttr, P)))
+    rm <- as.numeric(stats::filter(C, rep(1/11, 11), sides = 2))
+    rmi <- which.max(replace(rm, is.na(rm) | !te, -Inf))
+    out$detail <- list(P_best = best$P, P_interval = range(okP), max_pred_best = nxt(best),
+        max_pred_range = range(ymax, na.rm = TRUE), obs_max_year = yrs[rmi],
+        obs_at_edge = rmi >= max(which(!is.na(rm))) - 1)
+  }
+  out
 }
 sink(here::here("longrecord", "out", "q13_log.txt"), split = TRUE)
 cat("=== Hindcast of the combined signal (4 SST channels), T0 = 1960, 1975, 1990 ===\n")
@@ -75,14 +75,14 @@ res <- lapply(cuts, function(T0) hind(A, T0, TRUE))
 resM <- lapply(cuts, function(T0) hind(A[, 1, drop = FALSE], T0))
 for (i in seq_along(cuts)) {
   r <- res[[i]]
-cat(sprintf("\nT0 = %d: skill (1 - MSE/MSE0): M1 trend %.2f, M2 trend+sinus %.2f, M3 quadratic %.2f, M4 persistence %.2f;  D = %.2f;  M2 period chosen %d yr (profile interval %d-%d)\n",
-    cuts[i], r$skill["M1"], r$skill["M2"], r$skill["M3"], r$skill["M4"], r$D, r$P,
-    r$detail$P_interval[1], r$detail$P_interval[2]))
-cat(sprintf("   next maximum of the fitted curve: %.0f (over the profile interval of P: %.0f - %.0f); observed maximum of the 11-yr mean in the test years: %d%s\n",
-    r$detail$max_pred_best, r$detail$max_pred_range[1], r$detail$max_pred_range[2],
-    r$detail$obs_max_year, if (r$detail$obs_at_edge) " (at the edge of the data)" else ""))
-cat(sprintf("   single channel MED: skill M2 %.2f (combined %.2f), D %.2f\n", resM[[i]]$skill["M2"],
-    r$skill["M2"], resM[[i]]$D))
+  cat(sprintf("\nT0 = %d: skill (1 - MSE/MSE0): M1 trend %.2f, M2 trend+sinus %.2f, M3 quadratic %.2f, M4 persistence %.2f;  D = %.2f;  M2 period chosen %d yr (profile interval %d-%d)\n",
+      cuts[i], r$skill["M1"], r$skill["M2"], r$skill["M3"], r$skill["M4"], r$D, r$P,
+      r$detail$P_interval[1], r$detail$P_interval[2]))
+  cat(sprintf("   next maximum of the fitted curve: %.0f (over the profile interval of P: %.0f - %.0f); observed maximum of the 11-yr mean in the test years: %d%s\n",
+      r$detail$max_pred_best, r$detail$max_pred_range[1], r$detail$max_pred_range[2],
+      r$detail$obs_max_year, if (r$detail$obs_at_edge) " (at the edge of the data)" else ""))
+  cat(sprintf("   single channel MED: skill M2 %.2f (combined %.2f), D %.2f\n", resM[[i]]$skill["M2"],
+      r$skill["M2"], resM[[i]]$D))
 }
 Dbar <- mean(sapply(res, `[[`, "D"))
 cat(sprintf("\nDbar = %.3f\n", Dbar))
@@ -91,7 +91,7 @@ tt <- yrs - mean(yrs)
 Q <- apply(A, 2, function(y) {
   f <- lm(y ~ poly(tt, 2))
   list(mu = fitted(f), r = resid(f))
-    })
+})
 MU <- sapply(Q, `[[`, "mu")
 RR <- sapply(Q, `[[`, "r")
 fit <- ar(RR, order.max = 1, aic = FALSE, method = "ols", demean = TRUE)

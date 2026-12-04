@@ -8,11 +8,11 @@ plot_wcor <- function(tabelle, titel, untertitel = NULL, farbe = "blue") {
       fill = wcor_betrag)) + ggplot2::geom_tile() +
     ggplot2::scale_fill_gradient(low = "white", high = farbe, limits = c(0, 1)) +
     ggplot2::scale_x_continuous(breaks = 1:20,
-      expand = c(0, 0)) + ggplot2::scale_y_continuous(breaks = 1:20, expand = c(0, 0)) +
+        expand = c(0, 0)) + ggplot2::scale_y_continuous(breaks = 1:20, expand = c(0, 0)) +
     ggplot2::coord_fixed() + ggplot2::labs(title = titel, subtitle = untertitel, x = "Eigenvektor",
-      y = "Eigenvektor", fill = "W-Cor") +
+        y = "Eigenvektor", fill = "W-Cor") +
     ggplot2::theme_minimal() + ggplot2::theme(axis.text = ggplot2::element_text(size = 8),
-      panel.grid = ggplot2::element_blank())
+        panel.grid = ggplot2::element_blank())
 }
 rekonstruktion_tabelle <- function(ssa_objekt, gruppen, zeit) {
   # gibt eine Tabelle: Zeit + eine Spalte je Gruppe
@@ -25,5 +25,5 @@ perioden_esprit <- function(ssa_objekt, gruppen) {
   purrr::imap(pe, function(p, name) tibble::tibble(gruppe = name, periode_monate = p$periods,
       modul = p$moduli, rate = p$rates)) |>
     purrr::list_rbind() |> dplyr::filter(is.finite(periode_monate),
-      periode_monate > 0) |> dplyr::mutate(periode_jahre = periode_monate / 12)
+        periode_monate > 0) |> dplyr::mutate(periode_jahre = periode_monate / 12)
 }

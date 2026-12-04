@@ -23,19 +23,19 @@ per_of <- function(v) {
 out <- list()
 for (nm in names(S)) for (L in Ls) {
   y <- as.numeric(S[[nm]])
-s <- ssa(y, L = L)
-ne <- 8
-W <- wcor(s, groups = as.list(1:ne))
-sh <- round(100 * s$sigma[1:ne]^2 / sum(s$sigma^2), 1)
-U <- s$U[, 1:ne, drop = FALSE]
-pe <- round(apply(U, 2, per_of), 1)
-W13 <- W[1:3, 1:3]
-m13 <- max(abs(W13[upper.tri(W13)]))
-wmax <- apply(abs(W[1:ne, 1:ne] - diag(ne)), 1, max)
-has <- any(pe >= 60 & pe <= 100 & seq_len(ne) > 1)
-out[[length(out)+1]] <- data.frame(series = nm, L = L, max_wcor_1to3 = round(m13, 2),
-    pair_60_100 = has, share_1to3 = paste(sh[1:3], collapse = "/"),
-    periods_1to8 = paste(pe, collapse = ","))
-print(out[[length(out)]], row.names = FALSE)
+  s <- ssa(y, L = L)
+  ne <- 8
+  W <- wcor(s, groups = as.list(1:ne))
+  sh <- round(100 * s$sigma[1:ne]^2 / sum(s$sigma^2), 1)
+  U <- s$U[, 1:ne, drop = FALSE]
+  pe <- round(apply(U, 2, per_of), 1)
+  W13 <- W[1:3, 1:3]
+  m13 <- max(abs(W13[upper.tri(W13)]))
+  wmax <- apply(abs(W[1:ne, 1:ne] - diag(ne)), 1, max)
+  has <- any(pe >= 60 & pe <= 100 & seq_len(ne) > 1)
+  out[[length(out)+1]] <- data.frame(series = nm, L = L, max_wcor_1to3 = round(m13, 2),
+      pair_60_100 = has, share_1to3 = paste(sh[1:3], collapse = "/"),
+      periods_1to8 = paste(pe, collapse = ","))
+  print(out[[length(out)]], row.names = FALSE)
 }
 write.csv(do.call(rbind, out), here::here("harmonic_test", "out", "ssa_windows.csv"), row.names = FALSE)

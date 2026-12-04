@@ -30,7 +30,7 @@ gain <- function(y, t, Ps) {
     w0 <- 2*pi/P
     r1 <- sum(lm.fit(cbind(X0, cos(w0*t), sin(w0*t)), y)$residuals^2)
     length(y)*log(r0/r1) - 4
-      })
+  })
 }
 mxg <- function(y, t = yr) max(gain(y, t, Pg))
 obs <- mxg(y)
@@ -84,7 +84,7 @@ bs <- unlist(mclapply(1:1000, function(i) {
   e <- unlist(lapply(st, function(s) res_b[s:(s + 9)]))[1:N]
   yy <- fit_b + e
   Pg[which.max(gain(yy, t, Pg))]
-    }, mc.cores = NC))
+}, mc.cores = NC))
 q <- quantile(bs, c(.025, .975))
 cat(sprintf("block bootstrap (10-yr blocks) period in 60-100: median %d, 95%% %d - %d, share at boundary %.0f %%; 75.8 inside: %s\n",
     median(bs), q[1], q[2], 100*mean(bs %in% c(60, 100)), 75.8 >= q[1] & 75.8 <= q[2]))

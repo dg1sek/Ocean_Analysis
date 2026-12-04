@@ -7,7 +7,7 @@
 for (f in c("out/alf_chain.rds")) if (!file.exists(here::here("harmonic_test", f))) stop("Datei fehlt: ", f, " -- ", switch(f, "out/alf_chain.rds" = "zuerst 99a_alf_chain.R ausführen"))
 suppressMessages({
   library(Rssa)
-    })
+})
 ch <- readRDS(here::here("harmonic_test", "out", "alf_chain.rds"))
 t <- ch$t
 L <- ch$L
@@ -24,7 +24,7 @@ mlc <- function(y) {
   g[which.min(sapply(g, function(p) {
     w <- 2*pi/p
     sum(lm.fit(cbind(1, cos(w*t), sin(w*t)), y)$residuals^2)
-      }))]
+  }))]
 }
 r <- ch$res59
 s <- ssa(r, L = L)

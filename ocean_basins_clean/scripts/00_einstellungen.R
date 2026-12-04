@@ -4,7 +4,7 @@ suppressMessages({
   library(Rssa)
   library(minpack.lm)
   library(itsmr)
-    })
+})
 for (f in list.files(here::here("ocean_basins_clean", "R"), pattern = "\\.R$", full.names = TRUE)) source(f)
 einstellung <- list(
     daten_ordner   = Sys.getenv("OCEAN_DATEN", here::here("ocean_basins_clean", "data")),

@@ -31,7 +31,7 @@ ergebnis <- lapply(L_liste, function(L) {
   sw <- unlist(mclapply(1:n_sur, function(i) offdiag(rnorm(N, 0, sd_res), L), mc.cores = 6))
   sa <- unlist(mclapply(1:n_sur,
       function(i) offdiag(as.numeric(stats::filter(rnorm(N + 200, 0, sd_res*sqrt(1 - phi^2)), phi,
-      method = "recursive"))[-(1:200)], L),
+          method = "recursive"))[-(1:200)], L),
       mc.cores = 6))
   ev <- s$sigma^2
   tot <- sum(embed(res, L)^2)
@@ -48,10 +48,10 @@ ergebnis <- lapply(L_liste, function(L) {
       per_56 = pp[3], per_78 = pp[4], per_910 = pp[5],
       n_paare_gleiche_periode = sum(abs(pp - pp[1])/pp[1] <= .10, na.rm = TRUE),
       LB_p_rest14 = lb$p.value, lag1_rest14 = {
-    r <- rest - mean(rest)
-    sum(r[-1]*r[-length(r)])/sum(r^2)
+        r <- rest - mean(rest)
+        sum(r[-1]*r[-length(r)])/sum(r^2)
       })
-    })
+})
 tab <- do.call(rbind, ergebnis)
 rownames(tab) <- NULL
 print(round(tab, 4), row.names = FALSE)

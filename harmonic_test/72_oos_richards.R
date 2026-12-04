@@ -28,15 +28,15 @@ fit0 <- function(ttr, ytr) {     # M0 on training: logistic step for B, then Ric
       upper = c(A = 1, B = 2, t0 = 2076), control = ctl)
   if (is.null(m1)) return(NULL)
   B <- coef(m1)[["B"]]
-d$Bc <- B
-best <- NULL
-for (nu0 in c(.5, 1.5)) {
-  m <- tf(y ~ A + (KF - A)/(1 + nu*exp(-Bc*(t - t0)))^(1/nu), d,
-      start = list(A = coef(m1)[["A"]], nu = nu0, t0 = coef(m1)[["t0"]]),
-lower = c(A = -3, nu = .05, t0 = 1850), upper = c(A = 1, nu = 10, t0 = 2076), control = ctl)
-if (!is.null(m) && (is.null(best) || sum(resid(m)^2) < sum(resid(best)^2))) best <- m
-}
-if (is.null(best)) NULL else c(as.list(coef(best)), B = B)
+  d$Bc <- B
+  best <- NULL
+  for (nu0 in c(.5, 1.5)) {
+    m <- tf(y ~ A + (KF - A)/(1 + nu*exp(-Bc*(t - t0)))^(1/nu), d,
+        start = list(A = coef(m1)[["A"]], nu = nu0, t0 = coef(m1)[["t0"]]),
+        lower = c(A = -3, nu = .05, t0 = 1850), upper = c(A = 1, nu = 10, t0 = 2076), control = ctl)
+    if (!is.null(m) && (is.null(best) || sum(resid(m)^2) < sum(resid(best)^2))) best <- m
+  }
+  if (is.null(best)) NULL else c(as.list(coef(best)), B = B)
 }
 fit1 <- function(ttr, ytr, p0, P) {  # M1 for one period, start from M0 parameters
   w <- 2*pi/P
@@ -70,34 +70,34 @@ skill <- function(y, t, Y) {
 res <- list()
 for (nm in names(S)) {
   y <- as.numeric(S[[nm]])
-t <- as.numeric(names(S[[nm]]))
-n <- length(y)
-for (Y in cuts) {
-  ob <- skill(y, t, Y)
-  if (is.na(ob[1])) {
-    res[[length(res)+1]] <- data.frame(series = nm, cut = Y, P_train = NA,
-      skill = NA, null95 = NA, p = NA, n_null = 0, note = "not fittable")
-  print(res[[length(res)]], row.names = FALSE)
-next
-}
-tr <- t <= Y
-p0 <- fit0(t[tr], y[tr])
-mu <- rich(t, p0$A, p0$nu, p0$t0, p0$B)
-r <- y[tr] - mu[tr]
-phi <- sum(r[-1]*r[-length(r)])/sum(r^2)
-sdi <- sd(r)*sqrt(1 - phi^2)
-nul <- unlist(mclapply(1:NS,
-    function(i) {
-  e <- as.numeric(stats::filter(rnorm(n + 100, 0, sdi), phi,
-      method = "recursive"))[-(1:100)]
-  skill(mu + e, t, Y)[1]
-    }, mc.cores = 8))
-nul <- nul[!is.na(nul)]
-res[[length(res)+1]] <- data.frame(series = nm, cut = Y, P_train = ob[2],
-    skill = round(ob[1], 3), null95 = round(quantile(nul, .95), 3),
-    p = round(mean(nul >= ob[1]), 3), n_null = length(nul), note = "")
-print(res[[length(res)]], row.names = FALSE)
-}
+  t <- as.numeric(names(S[[nm]]))
+  n <- length(y)
+  for (Y in cuts) {
+    ob <- skill(y, t, Y)
+    if (is.na(ob[1])) {
+      res[[length(res)+1]] <- data.frame(series = nm, cut = Y, P_train = NA,
+          skill = NA, null95 = NA, p = NA, n_null = 0, note = "not fittable")
+      print(res[[length(res)]], row.names = FALSE)
+      next
+    }
+    tr <- t <= Y
+    p0 <- fit0(t[tr], y[tr])
+    mu <- rich(t, p0$A, p0$nu, p0$t0, p0$B)
+    r <- y[tr] - mu[tr]
+    phi <- sum(r[-1]*r[-length(r)])/sum(r^2)
+    sdi <- sd(r)*sqrt(1 - phi^2)
+    nul <- unlist(mclapply(1:NS,
+        function(i) {
+          e <- as.numeric(stats::filter(rnorm(n + 100, 0, sdi), phi,
+              method = "recursive"))[-(1:100)]
+          skill(mu + e, t, Y)[1]
+        }, mc.cores = 8))
+    nul <- nul[!is.na(nul)]
+    res[[length(res)+1]] <- data.frame(series = nm, cut = Y, P_train = ob[2],
+        skill = round(ob[1], 3), null95 = round(quantile(nul, .95), 3),
+        p = round(mean(nul >= ob[1]), 3), n_null = length(nul), note = "")
+    print(res[[length(res)]], row.names = FALSE)
+  }
 }
 R <- do.call(rbind, res)
 write.csv(R, here::here("harmonic_test", "out", "oos_richards_skill.csv"), row.names = FALSE)

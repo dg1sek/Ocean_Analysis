@@ -21,7 +21,7 @@ trend_ci <- function(y, yr, lev = .983) {
   b <- coef(summary(f))[2, 1:2]
   tq <- qt(1 - (1 - lev)/2, ne - 2)
   c(slope = b[[1]], lo = b[[1]] - tq*b[[2]]*sqrt(n/ne), hi = b[[1]] + tq*b[[2]]*sqrt(n/ne),
-phi = phi, n_eff = ne)
+      phi = phi, n_eff = ne)
 }
 corr_ne <- function(x, y) {
   r <- cor(x, y)
@@ -34,10 +34,10 @@ corr_ne <- function(x, y) {
 rdf <- function(f) {
   d <- read.csv(f, check.names = FALSE)
   d$ndvi <- d[["MOD13A3_061__1_km_monthly_NDVI"]]
-d$ndvi[d$ndvi <= -0.2] <- NA
-d$year <- as.integer(substr(d$Date, 1, 4))
-d$mon <- as.integer(substr(d$Date, 6, 7))
-d[, c("ID", "Latitude", "Longitude", "year", "mon", "ndvi")]
+  d$ndvi[d$ndvi <= -0.2] <- NA
+  d$year <- as.integer(substr(d$Date, 1, 4))
+  d$mon <- as.integer(substr(d$Date, 6, 7))
+  d[, c("ID", "Latitude", "Longitude", "year", "mon", "ndvi")]
 }
 fl <- c("augsep", "octnov", "decmar", "aprjul")
 d <- do.call(rbind, lapply(fl, function(k) rdf(sprintf(here::here("sahara", "data", "ndvi", "sahara-ndvi-%s-MOD13A3-061-results.csv"),
@@ -87,34 +87,34 @@ cor_res <- NULL
 box <- list()
 for (p in names(S)) {
   gs <- S[[p]]
-bx <- function(m) sapply(1:25, function(k) {
-  v <- m[, k]
-  if (mean(!is.na(v)) < .8) NA else mean(v, na.rm = TRUE)
-    })
-B <- data.frame(year = yrs, greenup = bx(gs[, , 1]), senesc = bx(gs[, , 2]),
-    found_share = sapply(1:25, function(k) mean(!is.na(gs[, k, 1]))))
-B$length <- B$senesc - B$greenup
-box[[p]] <- B
-for (v in c("greenup", "senesc", "length")) {
-  z <- B[[v]]
-ok <- !is.na(z)
-ci <- trend_ci(z[ok], yrs[ok])
-res <- rbind(res, data.frame(threshold = p, measure = v, mean = round(mean(z, na.rm = TRUE), 1),
-    slope_days_per_dec = round(10*ci["slope"], 2), lo98.3 = round(10*ci["lo"], 2),
-    hi98.3 = round(10*ci["hi"], 2), n_years = sum(ok), excludes0 = ci["lo"] > 0 | ci["hi"] < 0))
-}
-for (pr in list(c("greenup", "onset"), c("senesc", "cessation"), c("length", "length"))) {
-  x <- B[[pr[1]]]
-y <- q7[[pr[2]]]
-ok <- !is.na(x) & !is.na(y)
-xr <- resid(lm(x[ok] ~ yrs[ok]))
-yr <- resid(lm(y[ok] ~ yrs[ok]))
-cr <- corr_ne(xr, yr)
-cr0 <- cor(x[ok], y[ok])
-cor_res <- rbind(cor_res, data.frame(threshold = p, veg = pr[1], rain = pr[2],
-    r_detrended = round(cr["r"], 2), n_eff = round(cr["n_eff"], 1), p = round(cr["p"], 4),
-    r_raw = round(cr0, 2), rule_met = abs(cr["r"]) > .4 & cr["p"] < .05))
-}
+  bx <- function(m) sapply(1:25, function(k) {
+    v <- m[, k]
+    if (mean(!is.na(v)) < .8) NA else mean(v, na.rm = TRUE)
+  })
+  B <- data.frame(year = yrs, greenup = bx(gs[, , 1]), senesc = bx(gs[, , 2]),
+      found_share = sapply(1:25, function(k) mean(!is.na(gs[, k, 1]))))
+  B$length <- B$senesc - B$greenup
+  box[[p]] <- B
+  for (v in c("greenup", "senesc", "length")) {
+    z <- B[[v]]
+    ok <- !is.na(z)
+    ci <- trend_ci(z[ok], yrs[ok])
+    res <- rbind(res, data.frame(threshold = p, measure = v, mean = round(mean(z, na.rm = TRUE), 1),
+        slope_days_per_dec = round(10*ci["slope"], 2), lo98.3 = round(10*ci["lo"], 2),
+        hi98.3 = round(10*ci["hi"], 2), n_years = sum(ok), excludes0 = ci["lo"] > 0 | ci["hi"] < 0))
+  }
+  for (pr in list(c("greenup", "onset"), c("senesc", "cessation"), c("length", "length"))) {
+    x <- B[[pr[1]]]
+    y <- q7[[pr[2]]]
+    ok <- !is.na(x) & !is.na(y)
+    xr <- resid(lm(x[ok] ~ yrs[ok]))
+    yr <- resid(lm(y[ok] ~ yrs[ok]))
+    cr <- corr_ne(xr, yr)
+    cr0 <- cor(x[ok], y[ok])
+    cor_res <- rbind(cor_res, data.frame(threshold = p, veg = pr[1], rain = pr[2],
+        r_detrended = round(cr["r"], 2), n_eff = round(cr["n_eff"], 1), p = round(cr["p"], 4),
+        r_raw = round(cr0, 2), rule_met = abs(cr["r"]) > .4 & cr["p"] < .05))
+  }
 }
 sink(here::here("sahara", "out", "q8_log.txt"), split = TRUE)
 cat("Q8a: vegetation season, points 10-18N (n =", sum(sel),

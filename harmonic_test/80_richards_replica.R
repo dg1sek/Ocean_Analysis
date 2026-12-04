@@ -30,46 +30,46 @@ fit_chain <- function(Kfix = NA, plo = 60, phi = 100) {
   if (is.null(m1)) return(NULL)
   d$Bc <- coef(m1)[["B"]]
   # step 2: Richards with B fixed (column Bc), several nu starts
-st0 <- as.list(coef(m1))
-st0$B <- NULL
-best2 <- NULL
-for (nu0 in c(.3, .6, 1.5, 3)) {
-  st <- if (free) list(A = st0$A, K = st0$K, nu = nu0,
-      t0 = st0$t0) else list(A = st0$A, nu = nu0, t0 = st0$t0)   # order must match lower/upper
-  mm <- if (free) tryfit(y ~ A + (K - A)/(1 + nu*exp(-Bc*(t - t0)))^(1/nu), d, start = st,
-      lower = c(A = -3, K = .2, nu = .05, t0 = 1850), upper = c(A = 1, K = 8, nu = 10, t0 = 2076),
-      control = ctl)
-  else tryfit(y ~ A + (Kc - A)/(1 + nu*exp(-Bc*(t - t0)))^(1/nu), d, start = st,
-      lower = c(A = -3, nu = .05, t0 = 1850), upper = c(A = 1, nu = 10, t0 = 2076), control = ctl)
-  if (!is.null(mm) && (is.null(best2) || sum(resid(mm)^2) < sum(resid(best2)^2))) best2 <- mm
-}
-m2 <- best2
-if (is.null(m2)) return(NULL)
+  st0 <- as.list(coef(m1))
+  st0$B <- NULL
+  best2 <- NULL
+  for (nu0 in c(.3, .6, 1.5, 3)) {
+    st <- if (free) list(A = st0$A, K = st0$K, nu = nu0,
+        t0 = st0$t0) else list(A = st0$A, nu = nu0, t0 = st0$t0)   # order must match lower/upper
+    mm <- if (free) tryfit(y ~ A + (K - A)/(1 + nu*exp(-Bc*(t - t0)))^(1/nu), d, start = st,
+        lower = c(A = -3, K = .2, nu = .05, t0 = 1850), upper = c(A = 1, K = 8, nu = 10, t0 = 2076),
+        control = ctl)
+    else tryfit(y ~ A + (Kc - A)/(1 + nu*exp(-Bc*(t - t0)))^(1/nu), d, start = st,
+        lower = c(A = -3, nu = .05, t0 = 1850), upper = c(A = 1, nu = 10, t0 = 2076), control = ctl)
+    if (!is.null(mm) && (is.null(best2) || sum(resid(mm)^2) < sum(resid(best2)^2))) best2 <- mm
+  }
+  m2 <- best2
+  if (is.null(m2)) return(NULL)
   # step 3: add harmonic, scan period (columns cw, sw)
-do.call(rbind, lapply(seq(plo, phi, by = .1), function(P) {
-  w <- 2*pi/P
-  d$cw <- cos(w*t)
-  d$sw <- sin(w*t)
-  s <- as.list(coef(m2))
-  s$alpha <- .02
-  s$beta <- .02
-  m3 <- if (free) tryfit(y ~ A + (K - A)/(1 + nu*exp(-Bc*(t - t0)))^(1/nu) + alpha*cw + beta*sw,
-      d, start = s, lower = c(A = -3, K = .2, nu = .05, t0 = 1850, alpha = -2, beta = -2),
-      upper = c(A = 1, K = 8, nu = 10, t0 = 2076, alpha = 2, beta = 2), control = ctl)
-  else tryfit(y ~ A + (Kc - A)/(1 + nu*exp(-Bc*(t - t0)))^(1/nu) + alpha*cw + beta*sw, d,
-      start = s, lower = c(A = -3, nu = .05, t0 = 1850, alpha = -2, beta = -2),
-      upper = c(A = 1, nu = 10, t0 = 2076, alpha = 2, beta = 2), control = ctl)
-  if (is.null(m3)) return(NULL)
-  cf <- coef(m3)
-  data.frame(P = P, rss = sum(resid(m3)^2), amp = sqrt(cf[["alpha"]]^2 + cf[["beta"]]^2),
-    alpha = cf[["alpha"]],
-    beta = cf[["beta"]],
-A = cf[["A"]],
-K = if (free) cf[["K"]] else Kfix,
-nu = cf[["nu"]],
-t0 = cf[["t0"]],
-B = d$Bc[1])
-}))
+  do.call(rbind, lapply(seq(plo, phi, by = .1), function(P) {
+    w <- 2*pi/P
+    d$cw <- cos(w*t)
+    d$sw <- sin(w*t)
+    s <- as.list(coef(m2))
+    s$alpha <- .02
+    s$beta <- .02
+    m3 <- if (free) tryfit(y ~ A + (K - A)/(1 + nu*exp(-Bc*(t - t0)))^(1/nu) + alpha*cw + beta*sw,
+        d, start = s, lower = c(A = -3, K = .2, nu = .05, t0 = 1850, alpha = -2, beta = -2),
+        upper = c(A = 1, K = 8, nu = 10, t0 = 2076, alpha = 2, beta = 2), control = ctl)
+    else tryfit(y ~ A + (Kc - A)/(1 + nu*exp(-Bc*(t - t0)))^(1/nu) + alpha*cw + beta*sw, d,
+        start = s, lower = c(A = -3, nu = .05, t0 = 1850, alpha = -2, beta = -2),
+        upper = c(A = 1, nu = 10, t0 = 2076, alpha = 2, beta = 2), control = ctl)
+    if (is.null(m3)) return(NULL)
+    cf <- coef(m3)
+    data.frame(P = P, rss = sum(resid(m3)^2), amp = sqrt(cf[["alpha"]]^2 + cf[["beta"]]^2),
+        alpha = cf[["alpha"]],
+        beta = cf[["beta"]],
+        A = cf[["A"]],
+        K = if (free) cf[["K"]] else Kfix,
+        nu = cf[["nu"]],
+        t0 = cf[["t0"]],
+        B = d$Bc[1])
+  }))
 }
 aic <- function(rss, k) n*log(rss/n) + 2*k
 # free-K chain (k = 8: A, K, nu, t0, B, alpha, beta, P)
@@ -90,7 +90,7 @@ prof <- do.call(rbind, lapply(Ks, function(K) {
   bb <- r[which.min(r$rss), ]
   data.frame(Kfix = K, P = bb$P, rss = bb$rss, amp = round(bb$amp, 3), nu = round(bb$nu, 3),
       t0 = round(bb$t0, 1))
-    }))
+}))
 prof$aic <- aic(prof$rss, 7)
 prof$dAIC <- round(prof$aic - min(prof$aic, na.rm = TRUE), 2)
 print(prof, row.names = FALSE)

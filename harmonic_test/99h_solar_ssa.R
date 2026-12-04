@@ -10,7 +10,7 @@ suppressMessages({
   library(Rssa)
   library(mgcv)
   library(zoo)
-    })
+})
 set.seed(2026)
 dir.create(here::here("harmonic_test", "out"), showWarnings = FALSE)
 sn <- read.csv2(here::here("harmonic_test", "data", "solar", "SN_d_tot_V2.0.csv"), header = FALSE,
@@ -42,18 +42,18 @@ ssa_report <- function(x, label, groups = grp) {
   pe <- parestimate(s, groups = groups, method = "esprit")
   per <- sapply(seq_along(groups), function(i) {
     r <- pe[[i]]$periods
-      if (is.null(r)) pe$periods[i] else r[1]
+    if (is.null(r)) pe$periods[i] else r[1]
   })
-per <- tryCatch(sapply(pe, function(z) if (is.list(z)) z$periods[1] else z[1]), error = function(e) per)
-cat(sprintf("\n[%s] eigenvalue shares %%, components 1-14: %s\n", label,
-    paste(round(100*ev[1:14], 2), collapse = " ")))
-cat("[", label, "] ESPRIT periods (months) per group: ",
-    paste(names(groups), round(unlist(lapply(seq_along(groups),
-    function(i) {
-  z <- try(pe[[i]]$periods, silent = TRUE)
-    if (inherits(z, "try-error") || is.null(z)) NA else z[1]
-    })), 1), collapse = "; "), "\n", sep = "")
-invisible(list(s = s, ev = ev))
+  per <- tryCatch(sapply(pe, function(z) if (is.list(z)) z$periods[1] else z[1]), error = function(e) per)
+  cat(sprintf("\n[%s] eigenvalue shares %%, components 1-14: %s\n", label,
+      paste(round(100*ev[1:14], 2), collapse = " ")))
+  cat("[", label, "] ESPRIT periods (months) per group: ",
+      paste(names(groups), round(unlist(lapply(seq_along(groups),
+          function(i) {
+            z <- try(pe[[i]]$periods, silent = TRUE)
+            if (inherits(z, "try-error") || is.null(z)) NA else z[1]
+          })), 1), collapse = "; "), "\n", sep = "")
+  invisible(list(s = s, ev = ev))
 }
 cat("\n=== S1 reproduction (SI, Alf's groups) ===\n")
 r1 <- ssa_report(SPm$SI, "SI")
@@ -108,7 +108,7 @@ mn <- which(diff(sign(diff(SPm$fit))) == 2) + 1
 cyc <- lapply(seq_len(length(mn) - 1), function(i) {
   v <- SPm$fit[mn[i]:mn[i + 1]]
   approx(seq(0, 1, length.out = length(v)), v, xout = seq(0, 1, length.out = 130))$y
-    })
+})
 tmpl <- rowMeans(do.call(cbind, cyc))
 cat("cycles averaged:", length(cyc), "; minima spacing (months) mean", round(mean(diff(mn)), 1), "\n")
 Pm <- 129.5

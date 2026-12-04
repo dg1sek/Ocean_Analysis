@@ -9,7 +9,7 @@ for (f in c("data/solar/SN_d_tot_V2.0.csv")) if (!file.exists(here::here("harmon
 suppressMessages({
   library(mgcv)
   library(zoo)
-    })
+})
 set.seed(2026)
 dir.create(here::here("harmonic_test", "out"), showWarnings = FALSE)
 M <- 1000
@@ -68,7 +68,7 @@ maxcorr <- function(y, xs, mx = NULL) {
   r <- sapply(lags, function(L) {
     if (L >= 0) cor(by[(1 + L):length(by)],
         xs[1:(length(xs) - L)]) else cor(by[1:(length(by) + L)], xs[(1 - L):length(xs)])
-      })
+  })
   list(max = max(abs(r)), lag = lags[which.max(abs(r))], r = r)
 }
 sink(here::here("harmonic_test", "out", "ocean_54_57_log.txt"), split = TRUE)
@@ -122,10 +122,10 @@ for (s in ser) {
   r2 <- cc(by[(h + 1):n], xs[(h + 1):n])
   stable <- sign(r1) == sign(r2)
   res[[s]] <- data.frame(series = s, AR_p = p, n_months = n, R_T = obs[1], p_T = pR[1],
-    R_C1 = obs[2], p_C1 = pR[2], R_C2 = obs[3], p_C2 = pR[3], maxcorr = mc$max,
-    bestlag_mon = mc$lag, p_link = pC, r_half1 = r1, r_half2 = r2, stable = stable)
-cat(sprintf("%-14s AR(%2d) n=%d | O1 R_T %.2f p %.3f | C1 R %.2f p %.3f | C2 R %.2f p %.3f | O2 max|r| %.2f lag %+d mo p %.3f halves %+.2f/%+.2f\n",
-    s, p, n, obs[1], pR[1], obs[2], pR[2], obs[3], pR[3], mc$max, mc$lag, pC, r1, r2))
+      R_C1 = obs[2], p_C1 = pR[2], R_C2 = obs[3], p_C2 = pR[3], maxcorr = mc$max,
+      bestlag_mon = mc$lag, p_link = pC, r_half1 = r1, r_half2 = r2, stable = stable)
+  cat(sprintf("%-14s AR(%2d) n=%d | O1 R_T %.2f p %.3f | C1 R %.2f p %.3f | C2 R %.2f p %.3f | O2 max|r| %.2f lag %+d mo p %.3f halves %+.2f/%+.2f\n",
+      s, p, n, obs[1], pR[1], obs[2], pR[2], obs[3], pR[3], mc$max, mc$lag, pC, r1, r2))
 }
 R <- do.call(rbind, res)
 rownames(R) <- NULL

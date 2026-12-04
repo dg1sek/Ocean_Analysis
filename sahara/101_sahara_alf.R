@@ -35,7 +35,7 @@ w <- cos(ga[la_i]*pi/180)
 mm <- apply(GG, 3, function(m) {
   m[m < 0 | m > 5000] <- NA
   weighted.mean(m, matrix(rep(w, each = nrow(m)), nrow(m)), na.rm = TRUE)
-    })
+})
 gy <- as.integer(format(gt, "%Y"))
 gm <- as.integer(format(gt, "%m"))
 yg <- 1901:2019
@@ -84,8 +84,8 @@ fit75 <- function(y, P = 75.8, t = yg) {
   co <- f1$coefficients
   list(gain = n*log(sum(f0$residuals^2)/sum(f1$residuals^2)) - 4, amp = sqrt(co[3]^2 + co[4]^2),
       phase_year = {
-    ph <- atan2(co[4], co[3])
-    ((ph/w) %% P)
+        ph <- atan2(co[4], co[3])
+        ((ph/w) %% P)
       }, r2 = 1 - sum(f1$residuals^2)/sum(f0$residuals^2))
 }
 fr <- fit75(R)

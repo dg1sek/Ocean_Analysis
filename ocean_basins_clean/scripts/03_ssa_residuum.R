@@ -25,7 +25,7 @@ ergebnis <- list(
     hauptkomponenten_b = rekonstruktion_tabelle(ssa_b, list(erste4 = 1:4), reihe$zeit_jahr)$erste4,
       # Komponenten 1:4 aus dem 600er-Objekt
     hauptkomponenten_a = rekonstruktion_tabelle(ssa_a, list(erste4 = 1:4),
-    reihe$zeit_jahr)$erste4)  # zum Vergleich aus dem floor(N/3)-Objekt
+        reihe$zeit_jahr)$erste4)  # zum Vergleich aus dem floor(N/3)-Objekt
 cat("Fenster:", fenster_a, "und", fenster_b, "\nPerioden (Jahre), Fenster a:\n")
 print(ergebnis$perioden_a |> mutate(periode_jahre = round(periode_jahre, 1)))
 cat("Perioden (Jahre), Fenster b:\n")

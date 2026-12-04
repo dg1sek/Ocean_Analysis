@@ -8,7 +8,7 @@
 suppressMessages({
   library(ncdf4)
   library(parallel)
-    })
+})
 set.seed(2026, kind = "L'Ecuyer-CMRG")
 GP <- Sys.getenv("GPCC_FILE", here::here("sahara", "data", "gpcc_v2020_1x1.nc"))
 g <- nc_open(GP)
@@ -25,7 +25,7 @@ w <- cos(ga[la_i]*pi/180)
 mm <- apply(GG, 3, function(m) {
   m[m < 0 | m > 5000] <- NA
   weighted.mean(m, matrix(rep(w, each = nrow(m)), nrow(m)), na.rm = TRUE)
-    })
+})
 gy <- as.integer(format(gt, "%Y"))
 gm <- as.integer(format(gt, "%m"))
 yg <- 1901:2019
@@ -86,7 +86,7 @@ cv <- sapply(fl, function(f) {
     e[i] <- R[i] - p(yg[i])
   }
   sqrt(mean(e^2))
-    })
+})
 print(round(cv, 1))
 best_other <- min(cv[c(1, 3, 4)])
 cat(sprintf("CV-RMSE M2 %.1f vs best other %.1f -> ratio %.3f\n", cv[2], best_other, cv[2]/best_other))
@@ -100,17 +100,17 @@ for (cut in c(1960, 1980)) {
   te <- !tr
   for (nm in names(fl)) {
     p <- fl[[nm]](yg[tr], R[tr])
-  mse <- mean((R[te] - p(yg[te]))^2)
-  clim <- mean((R[te] - mean(R[tr]))^2)
-  fw <- rbind(fw, data.frame(train_to = cut, model = nm, rmse = round(sqrt(mse), 1),
-      skill_vs_mean = round(1 - mse/clim, 2)))
-}
+    mse <- mean((R[te] - p(yg[te]))^2)
+    clim <- mean((R[te] - mean(R[tr]))^2)
+    fw <- rbind(fw, data.frame(train_to = cut, model = nm, rmse = round(sqrt(mse), 1),
+        skill_vs_mean = round(1 - mse/clim, 2)))
+  }
 }
 print(fw, row.names = FALSE)
 Q9b <- all(sapply(c(1960, 1980), function(cu) {
   s <- fw[fw$train_to == cu, ]
   s$skill_vs_mean[s$model == "M2_sinus"] > 0 && s$rmse[s$model == "M2_sinus"] < min(s$rmse[s$model != "M2_sinus"])
-    }))
+}))
 cat("Q9b verdict (M2 skill > 0 and best in both splits):", Q9b, "\n")
 cat("\n=== Q9c look-elsewhere, max AIC gain of sinus (P 60-100, step 2.5) ===\n")
 Pg <- seq(60, 100, by = 2.5)
@@ -121,7 +121,7 @@ mxg <- function(y, t = yg) {
     w0 <- 2*pi/P
     r1 <- sum(lm.fit(cbind(X0, cos(w0*t), sin(w0*t)), y)$residuals^2)
     length(y)*log(r0/r1) - 4
-      }))
+  }))
 }
 obs <- mxg(R)
 cat("data max gain", round(obs, 1), "\n")
@@ -164,7 +164,7 @@ nulls <- list(ARFIMA = s_arfima, step_AR1 = mk_null(f3), broken_AR1 = mk_null(f4
 pv <- sapply(nulls, function(g) {
   mg <- unlist(mclapply(1:1000, function(i) mxg(g()), mc.cores = 6))
   mean(mg >= obs)
-    })
+})
 print(round(pv, 3))
 Q9c <- all(pv < .05)
 cat("Q9c verdict (p < 0.05 against all three):", Q9c, "\n")
@@ -176,7 +176,7 @@ gn <- sapply(Pp, function(P) {
   r0 <- sum(lm.fit(X0, R)$residuals^2)
   r1 <- sum(lm.fit(cbind(X0, cos(w0*yg), sin(w0*yg)), R)$residuals^2)
   N*log(r0/r1) - 4
-    })
+})
 ok <- gn >= max(gn) - 3.84
 cat(sprintf("best P %d yr (gain %.1f); profile 95%% interval: %d - %d yr\n", Pp[which.max(gn)],
     max(gn), min(Pp[ok]), max(Pp[ok])))
@@ -194,9 +194,9 @@ bs <- unlist(mclapply(1:1000, function(i) {
     w1 <- 2*pi/P
     r1 <- sum(lm.fit(cbind(1, yg, cos(w1*yg), sin(w1*yg)), y)$residuals^2)
     r1
-      })
+  })
   (60:100)[which.min(gg)]
-    }, mc.cores = 6))
+}, mc.cores = 6))
 cat(sprintf("block bootstrap (10-yr blocks) period within 60-100: median %d, 2.5%% %d, 97.5%% %d; share at the 60 or 100 boundary: %.0f %%\n",
     median(bs), quantile(bs, .025), quantile(bs, .975), 100*mean(bs %in% c(60, 100))))
 Q9d <- min(Pp[ok]) >= 65 && max(Pp[ok]) <= 90 && quantile(bs, .025) >= 65 && quantile(bs, .975) <= 90

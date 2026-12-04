@@ -27,6 +27,6 @@ write.csv(scan, here::here("ocean_basins_clean", "out", "02_scan_perioden.csv"),
 ggplot(pivot_longer(reihe[, c("zeit_jahr", "solartrend", "modell")], -zeit_jahr),
     aes(zeit_jahr, value, col = name)) + geom_line() +
   labs(x = NULL, y = "Anomalie", col = NULL,
-    title = "Solar-gekoppelter Trend und Richards + Harmonische",
-    subtitle = sprintf("Periode %.1f Jahre", beste_periode))
+      title = "Solar-gekoppelter Trend und Richards + Harmonische",
+      subtitle = sprintf("Periode %.1f Jahre", beste_periode))
 ggsave(here::here("ocean_basins_clean", "abb", "02_trend_und_modell.png"), width = 8, height = 4)

@@ -10,7 +10,7 @@ suppressMessages({
   library(Rssa)
   library(parallel)
   library(splines)
-    })
+})
 set.seed(2026, kind = "L'Ecuyer-CMRG")
 ch <- readRDS(here::here("harmonic_test", "out", "alf_chain.rds"))
 t <- ch$t
@@ -29,7 +29,7 @@ ml_period <- function(y, tyr, base_df = 0, grid = seq(30, 130, by = .1)) {
     w <- 2*pi/p
     X <- cbind(X0, cos(w*tyr), sin(w*tyr))
     sum(lm.fit(X, y)$residuals^2)
-      })
+  })
   grid[which.min(rss)]
 }
 esprit_per <- function(s, g) {
@@ -50,18 +50,18 @@ grp <- list(pair34 = 3:4, pair45 = 4:5, pair56 = 5:6, pair67 = 6:7, pair89 = 8:9
 out <- NULL
 for (nm in names(res)) {
   y <- res[[nm]]
-s <- ssa(y, L = L)
-rc <- reconstruct(s, groups = grp)
-for (g in names(grp)) {
-  pe <- esprit_per(s, grp[[g]])
-comp <- as.numeric(rc[[g]])
-fp <- fourier_per(comp)
-pm_comp <- ml_period(comp, tyr, 0, seq(5, 130, by = .1))
-pm_dat <- ml_period(y, tyr, 8, seq(5, 130, by = .1))
-out <- rbind(out, data.frame(series = nm, group = g, size = length(grp[[g]]),
-    esprit_yr = paste(round(pe, 1), collapse = "/"), fourier_comp_yr = round(fp, 1),
-    ML_on_component_yr = pm_comp, ML_on_data_trend_removed_yr = pm_dat))
-}
+  s <- ssa(y, L = L)
+  rc <- reconstruct(s, groups = grp)
+  for (g in names(grp)) {
+    pe <- esprit_per(s, grp[[g]])
+    comp <- as.numeric(rc[[g]])
+    fp <- fourier_per(comp)
+    pm_comp <- ml_period(comp, tyr, 0, seq(5, 130, by = .1))
+    pm_dat <- ml_period(y, tyr, 8, seq(5, 130, by = .1))
+    out <- rbind(out, data.frame(series = nm, group = g, size = length(grp[[g]]),
+        esprit_yr = paste(round(pe, 1), collapse = "/"), fourier_comp_yr = round(fp, 1),
+        ML_on_component_yr = pm_comp, ML_on_data_trend_removed_yr = pm_dat))
+  }
 }
 print(out, row.names = FALSE)
 write.csv(out, here::here("harmonic_test", "out", "ssa_vs_ml_real.csv"), row.names = FALSE)
@@ -105,13 +105,13 @@ for (sc in c("S1", "S2", "S3")) {
   r <- do.call(rbind,
       mclapply(1:200, function(i) one(sc), mc.cores = max(1, detectCores() - 1)))
   R[[sc]] <- r
-d <- r[, "pair"] - r[, "ml"]
-found <- mean(!is.na(r[, "pair"]))
-cat(sprintf("%s: pair found in %.0f%% of runs; ESPRIT(pair): median %.1f, SD %.1f; ML: median %.1f, SD %.1f; median |ESPRIT-ML|/P = %.1f%%; share with |dP|>5%%: %.0f%%\n",
-    sc, 100*found, median(r[, "pair"], na.rm = TRUE), sd(r[, "pair"], na.rm = TRUE),
-    median(r[, "ml"]), sd(r[, "ml"]), 100*median(abs(d), na.rm = TRUE)/75.8,
-    100*mean(abs(d) > .05*75.8, na.rm = TRUE)))
-cat(sprintf("     triple: ESPRIT median %.1f, SD %.1f\n", median(r[, "trip"], na.rm = TRUE),
-    sd(r[, "trip"], na.rm = TRUE)))
+  d <- r[, "pair"] - r[, "ml"]
+  found <- mean(!is.na(r[, "pair"]))
+  cat(sprintf("%s: pair found in %.0f%% of runs; ESPRIT(pair): median %.1f, SD %.1f; ML: median %.1f, SD %.1f; median |ESPRIT-ML|/P = %.1f%%; share with |dP|>5%%: %.0f%%\n",
+      sc, 100*found, median(r[, "pair"], na.rm = TRUE), sd(r[, "pair"], na.rm = TRUE),
+      median(r[, "ml"]), sd(r[, "ml"]), 100*median(abs(d), na.rm = TRUE)/75.8,
+      100*mean(abs(d) > .05*75.8, na.rm = TRUE)))
+  cat(sprintf("     triple: ESPRIT median %.1f, SD %.1f\n", median(r[, "trip"], na.rm = TRUE),
+      sd(r[, "trip"], na.rm = TRUE)))
 }
 saveRDS(R, here::here("harmonic_test", "out", "ssa_vs_ml_sim.rds"))

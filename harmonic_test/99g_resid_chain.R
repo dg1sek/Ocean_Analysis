@@ -12,7 +12,7 @@ suppressMessages({
   library(splines)
   library(itsmr)
   library(parallel)
-    })
+})
 set.seed(2026, kind = "L'Ecuyer-CMRG")
 ch <- readRDS(here::here("harmonic_test", "out", "alf_chain.rds"))
 t <- ch$t
@@ -31,23 +31,23 @@ chain <- function(y, knots) {
       start = list(A = min(ts), K = max(ts) + .5, B = .1, t0 = median(t)), control = ctl)
   if (is.null(m1)) return(NULL)
   d$bf <- coef(m1)[["B"]]
-p1 <- coef(m1)
-m2 <- tf(y ~ A + (K - A)/(1 + nu*exp(-bf*(t - t0)))^(1/nu), d, start = list(A = p1[["A"]], K = p1[["K"]],
-nu = 1, t0 = p1[["t0"]]),
-lower = c(A = -3, K = .2, nu = .05, t0 = min(t)),
-upper = c(A = 1, K = 8, nu = 10, t0 = max(t) + 50), control = ctl)
-if (is.null(m2)) return(NULL)
-p2 <- coef(m2)
-m3 <- tf(y ~ A + (K - A)/(1 + nu*exp(-bf*(t - t0)))^(1/nu) + alpha*cw + beta*sw, d,
-    start = list(A = p2[["A"]], K = p2[["K"]],
-nu = p2[["nu"]],
-t0 = p2[["t0"]],
-alpha = .02, beta = .02),
-lower = c(A = -3, K = .2, nu = .05, t0 = min(t), alpha = -2, beta = -2),
-upper = c(A = 1, K = 8, nu = 10, t0 = max(t) + 50, alpha = 2, beta = 2),
-control = nls.lm.control(maxiter = 500, ftol = 1e-8, ptol = 1e-8))
-if (is.null(m3)) return(NULL)
-list(res = resid(m3), trend = ts, coef = coef(m3), rss = sum(resid(m3)^2))
+  p1 <- coef(m1)
+  m2 <- tf(y ~ A + (K - A)/(1 + nu*exp(-bf*(t - t0)))^(1/nu), d, start = list(A = p1[["A"]], K = p1[["K"]],
+      nu = 1, t0 = p1[["t0"]]),
+      lower = c(A = -3, K = .2, nu = .05, t0 = min(t)),
+      upper = c(A = 1, K = 8, nu = 10, t0 = max(t) + 50), control = ctl)
+  if (is.null(m2)) return(NULL)
+  p2 <- coef(m2)
+  m3 <- tf(y ~ A + (K - A)/(1 + nu*exp(-bf*(t - t0)))^(1/nu) + alpha*cw + beta*sw, d,
+      start = list(A = p2[["A"]], K = p2[["K"]],
+          nu = p2[["nu"]],
+          t0 = p2[["t0"]],
+          alpha = .02, beta = .02),
+      lower = c(A = -3, K = .2, nu = .05, t0 = min(t), alpha = -2, beta = -2),
+      upper = c(A = 1, K = 8, nu = 10, t0 = max(t) + 50, alpha = 2, beta = 2),
+      control = nls.lm.control(maxiter = 500, ftol = 1e-8, ptol = 1e-8))
+  if (is.null(m3)) return(NULL)
+  list(res = resid(m3), trend = ts, coef = coef(m3), rss = sum(resid(m3)^2))
 }
 fp <- function(v) {
   f <- Mod(fft(c(v - mean(v), rep(0, 4*length(v)))))^2

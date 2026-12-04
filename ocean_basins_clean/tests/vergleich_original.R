@@ -16,10 +16,10 @@ x <- readLines(f)
 x <- x[!grepl("library\\(kableExtra\\)|global.data<-import_global.ocean\\(\\)", x)]
 x <- sub("Medi_anomaly=region_ts\\(med_extent\\)",
     sprintf("rg <- read.csv('%s'); Medi_anomaly <- tibble(dt.mnth = rg$year + (rg$month - 1)/12, Anomaly = rg$MED)",
-    normalizePath(file.path(daten, "regional_monthly_ersst.csv"))), x)
+        normalizePath(file.path(daten, "regional_monthly_ersst.csv"))), x)
 x <- sub("solar_mnthly=readRDS\\(.*$",
     sprintf("solar_mnthly <- (function(){ s <- readRDS('%s')$solar; data.frame(dt.mnth = s$zeit_monat, TSI = s$TSI) })() %%>%% mutate(SI=TSI-mean(TSI))",
-    normalizePath("out/01_anomalie_solartrend.rds")), x)
+        normalizePath("out/01_anomalie_solartrend.rds")), x)
 i <- grep("^solar_mnthly <- ", x)
 if (grepl("^\\s*mutate\\(SI=TSI-mean\\(TSI\\)\\)",
     x[i + 1])) x <- x[-(i + 1)]   # Fortsetzungszeile des Originals entfernen

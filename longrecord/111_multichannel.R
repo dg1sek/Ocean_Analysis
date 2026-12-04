@@ -71,7 +71,7 @@ run <- function(y0, y1, quad, label) {
     Z <- simv()
     r <- sapply(Pg, function(P) R4(Z, t, P, quad))
     c(max(r), R4(Z, t, i758, quad))
-      }, mc.cores = NC)
+  }, mc.cores = NC)
   sm <- do.call(rbind, sims)
   p_max <- mean(sm[, 1] >= S)
   p_758 <- mean(sm[, 2] >= R758)
@@ -86,19 +86,19 @@ run <- function(y0, y1, quad, label) {
     ex <- list(Sahel_rain = sah[as.character(yrs[ok])], AMO_PSL = amo[as.character(yrs[ok])], CT = NULL)
     for (nm in c("Sahel_rain", "AMO_PSL")) {
       v <- ex[[nm]]
-    if (!any(is.na(v)) && length(v) == N) {
-      zz <- phasor(as.numeric(v), t, P, quad)
-      cat(sprintf("   %s: phase %.0f deg, difference to SST mean %.0f deg, amplitude/sd %.2f\n", nm,
-          Arg(zz)*180/pi, dphi(zz, exp(1i*m))*180/pi, Mod(zz)/sd(v)))
+      if (!any(is.na(v)) && length(v) == N) {
+        zz <- phasor(as.numeric(v), t, P, quad)
+        cat(sprintf("   %s: phase %.0f deg, difference to SST mean %.0f deg, amplitude/sd %.2f\n", nm,
+            Arg(zz)*180/pi, dphi(zz, exp(1i*m))*180/pi, Mod(zz)/sd(v)))
+      }
+    }
+    for (nm in CT) {
+      zz <- phasor(A[ok, nm], t, P, quad)
+      cat(sprintf("   control %s: difference to SST mean %.0f deg, amplitude/sd %.2f\n", nm,
+          dphi(zz, exp(1i*m))*180/pi, Mod(zz)/sd(A[ok, nm])))
     }
   }
-  for (nm in CT) {
-    zz <- phasor(A[ok, nm], t, P, quad)
-    cat(sprintf("   control %s: difference to SST mean %.0f deg, amplitude/sd %.2f\n", nm,
-        dphi(zz, exp(1i*m))*180/pi, Mod(zz)/sd(A[ok, nm])))
-  }
-}
-invisible(list(Rp = Rp, S = S, Pm = Pm, R758 = R758, p_max = p_max, p_758 = p_758))
+  invisible(list(Rp = Rp, S = S, Pm = Pm, R758 = R758, p_max = p_max, p_758 = p_758))
 }
 sink(here::here("longrecord", "out", "q12_log.txt"), split = TRUE)
 r1 <- run(1901, 2019, FALSE)

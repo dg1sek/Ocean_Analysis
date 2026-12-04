@@ -8,7 +8,7 @@
 for (f in c("data/ndvi/sahara-ndvi-augsep-MOD13A3-061-results.csv")) if (!file.exists(here::here("sahara", f))) stop("Datei fehlt: ", f, " -- ", switch(f, "data/ndvi/sahara-ndvi-augsep-MOD13A3-061-results.csv" = "NDVI-Datei aus dem privaten Repo (daten/) nach data/ndvi/ kopieren"))
 suppressMessages({
   library(ncdf4)
-    })
+})
 set.seed(2026)
 ar1 <- function(x) {
   x <- x - mean(x)
@@ -23,7 +23,7 @@ trend_ci <- function(y, yr) {
   b <- coef(summary(f))[2, 1:2]
   tq <- qt(.975, ne - 2)
   c(slope = b[[1]], lo = b[[1]] - tq*b[[2]]*sqrt(n/ne), hi = b[[1]] + tq*b[[2]]*sqrt(n/ne),
-phi = phi, n_eff = ne)
+      phi = phi, n_eff = ne)
 }
 corr_ne <- function(x, y) {
   r <- cor(x, y)
@@ -73,39 +73,39 @@ res <- NULL
 series <- data.frame(year = yrs)
 for (b in names(boxes)) {
   s <- boxes[[b]]
-sel <- lat >= s[1] & lat <= s[2]
-sel[is.na(sel)] <- FALSE
-m <- idx[sel, , drop = FALSE]
-v <- colMeans(m, na.rm = TRUE)
-vmed <- apply(m, 2, median, na.rm = TRUE)
-series[[b]] <- v
-series[[paste0(b, "_median")]] <- vmed
-ci <- trend_ci(v, yrs)
-cm <- trend_ci(vmed, yrs)
-sl <- apply(m, 1, function(y) {
-  k <- !is.na(y)
-  if (sum(k) < 10) return(c(NA, NA, NA))
-  f <- lm(y[k] ~ yrs[k])
-  cs <- coef(summary(f))
-  c(cs[2, 1], cs[2, 1] - qt(.975, f$df.residual)*cs[2, 2], cs[2, 1] + qt(.975, f$df.residual)*cs[2, 2])
-    })
-r <- rain(s[1], s[2])
-series[[paste0(b, "_rainJJAS")]] <- c(r, NA)
-rd <- corr_ne(resid(lm(v[1:24] ~ yrs[1:24])), resid(lm(r ~ yrs[1:24])))
-rr <- corr_ne(v[1:24], r)
-res <- rbind(res, data.frame(box = b, n_points = sum(sel), mean_ndvi = round(mean(v), 3),
-    first5 = round(mean(v[1:5]), 3), last5 = round(mean(v[21:25]), 3),
-    slope_per_dec = round(10*ci["slope"], 4), lo = round(10*ci["lo"], 4),
-    hi = round(10*ci["hi"], 4), phi = round(ci["phi"], 2), n_eff = round(ci["n_eff"], 1),
-    greening_supported = unname(ci["lo"] > 0),
-    median_slope_per_dec = round(10*cm["slope"], 4), median_lo = round(10*cm["lo"], 4),
-    pct_points_pos_slope = round(100*mean(sl[1, ] > 0, na.rm = TRUE), 1),
-    pct_points_sig_pos = round(100*mean(sl[2, ] > 0, na.rm = TRUE), 1),
-    pct_points_sig_neg = round(100*mean(sl[3, ] < 0, na.rm = TRUE), 1),
-    r_raw = round(rr["r"], 2), r_detr = round(rd["r"], 2), n_eff_r = round(rd["n_eff"], 1),
-    p_detr = round(rd["p"], 4),
-    pct_points_ever_gt_0.2 = round(100*mean(apply(m, 1, max, na.rm = TRUE) > 0.2), 1),
-    pct_points_mean_gt_0.2 = round(100*mean(rowMeans(m, na.rm = TRUE) > 0.2), 1)))
+  sel <- lat >= s[1] & lat <= s[2]
+  sel[is.na(sel)] <- FALSE
+  m <- idx[sel, , drop = FALSE]
+  v <- colMeans(m, na.rm = TRUE)
+  vmed <- apply(m, 2, median, na.rm = TRUE)
+  series[[b]] <- v
+  series[[paste0(b, "_median")]] <- vmed
+  ci <- trend_ci(v, yrs)
+  cm <- trend_ci(vmed, yrs)
+  sl <- apply(m, 1, function(y) {
+    k <- !is.na(y)
+    if (sum(k) < 10) return(c(NA, NA, NA))
+    f <- lm(y[k] ~ yrs[k])
+    cs <- coef(summary(f))
+    c(cs[2, 1], cs[2, 1] - qt(.975, f$df.residual)*cs[2, 2], cs[2, 1] + qt(.975, f$df.residual)*cs[2, 2])
+  })
+  r <- rain(s[1], s[2])
+  series[[paste0(b, "_rainJJAS")]] <- c(r, NA)
+  rd <- corr_ne(resid(lm(v[1:24] ~ yrs[1:24])), resid(lm(r ~ yrs[1:24])))
+  rr <- corr_ne(v[1:24], r)
+  res <- rbind(res, data.frame(box = b, n_points = sum(sel), mean_ndvi = round(mean(v), 3),
+      first5 = round(mean(v[1:5]), 3), last5 = round(mean(v[21:25]), 3),
+      slope_per_dec = round(10*ci["slope"], 4), lo = round(10*ci["lo"], 4),
+      hi = round(10*ci["hi"], 4), phi = round(ci["phi"], 2), n_eff = round(ci["n_eff"], 1),
+      greening_supported = unname(ci["lo"] > 0),
+      median_slope_per_dec = round(10*cm["slope"], 4), median_lo = round(10*cm["lo"], 4),
+      pct_points_pos_slope = round(100*mean(sl[1, ] > 0, na.rm = TRUE), 1),
+      pct_points_sig_pos = round(100*mean(sl[2, ] > 0, na.rm = TRUE), 1),
+      pct_points_sig_neg = round(100*mean(sl[3, ] < 0, na.rm = TRUE), 1),
+      r_raw = round(rr["r"], 2), r_detr = round(rd["r"], 2), n_eff_r = round(rd["n_eff"], 1),
+      p_detr = round(rd["p"], 4),
+      pct_points_ever_gt_0.2 = round(100*mean(apply(m, 1, max, na.rm = TRUE) > 0.2), 1),
+      pct_points_mean_gt_0.2 = round(100*mean(rowMeans(m, na.rm = TRUE) > 0.2), 1)))
 }
 print(t(res))
 write.csv(res, here::here("sahara", "out", "q5_vegetation.csv"), row.names = FALSE)
@@ -115,7 +115,7 @@ print(round(series[, c("year", "SAHEL-V", "SSAH-V")], 3))
 png(here::here("sahara", "out", "ndvi_fig.png"), 1800, 1000, res = 200)
 par(mar = c(3, 4, 2, 4))
 plot(yrs, series[["SAHEL-V"]], type = "b", pch = 16, ylab = "mean NDVI Aug/Sep", xlab = "",
-main = "MODIS NDVI Aug+Sep 2001-2025, 12-18N (black) vs rain JJAS (blue)")
+    main = "MODIS NDVI Aug+Sep 2001-2025, 12-18N (black) vs rain JJAS (blue)")
 abline(lm(series[["SAHEL-V"]] ~ yrs), lty = 2)
 par(new = TRUE)
 plot(2001:2024, series[["SAHEL-V_rainJJAS"]][1:24], type = "l", col = 4, axes = FALSE, xlab = "", ylab = "")
