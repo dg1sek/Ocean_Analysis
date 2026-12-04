@@ -141,10 +141,10 @@ Two points may still be useful for the regional work:
 Requires R (tested with 4.6.2) with the base packages only (`parallel` is part of base R). In R:
 
 ```r
-setwd("path/to/Ocean_Analysis/coral_test")
-source("A2_load.R")   # reads the data          (seconds)
-source("A2_run.R")    # all tests, 2000 surrogates per record (about 4 minutes on 7 cores)
-source("A2_post.R")   # tables and figures      (seconds)
+# no setwd() needed: paths use here::here() (the project root is the folder with the file .here)
+source("coral_test/A2_load.R")   # reads the data          (seconds)
+source("coral_test/A2_run.R")    # all tests, 2000 surrogates per record (about 4 minutes on 7 cores)
+source("coral_test/A2_post.R")   # tables and figures      (seconds)
 ```
 
 The random seeds are fixed, so the numbers are reproducible.
@@ -155,3 +155,12 @@ Coral records: NOAA NCEI Paleoclimatology (study IDs 32392, 16216, 13035, 6089, 
 6216, 11749, 26270, 17955), see the references in `manuscript_section.md`. Central England Temperature: Met Office
 Hadley Centre (HadCET). PAGES 2k Consortium (2019). ERSSTv6: NOAA (Huang et al. 2025). Sunspot numbers: WDC-SILSO,
 Royal Observatory of Belgium, Brussels.
+
+## Reihenfolge der Skripte / order of the scripts (Stand 2026-12-04)
+Jedes Skript lässt sich aus **jedem Ordner innerhalb des Projekts** starten (`Rscript <Ordner>/<Skript>`, oder in RStudio bei geöffnetem Projekt *Source*): alle Dateipfade laufen über `here::here()` (Projektwurzel = Ordner mit der Datei `.here`; das Paket `here` muss installiert sein). Ein `setwd()` ist nicht nötig. Fehlt eine Vorstufe, bricht das Skript mit der Meldung „Datei fehlt … zuerst … ausführen“ ab.
+
+| Skript | Liest | Vorher |
+|---|---|---|
+| `A2_load.R` | `data/*.txt`, `data/silso_monthly.csv`, `data/global_series.csv` | nichts, erzeugt `out/records.rds` |
+| `A2_run.R` | `out/records.rds` | **A2_load**; erzeugt `out/hale.rds`, `out/results.rds` |
+| `A2_post.R` | `out/results.rds`, `out/records.rds`, `out/hale.rds` | **A2_load**, danach **A2_run** |

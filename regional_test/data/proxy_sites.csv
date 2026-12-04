@@ -1,0 +1,9 @@
+region,site,lat,lon_east,start,end,years,type,source_file
+SCS,Hon Tre Island (Vietnam),12.21,109.30,1600,2010,410,coral Sr/Ca SST,research/A2/data/goodkin2021-tn-sst-month-noaa.txt
+SWPAC,Fiji Savusavu Bay AB,-16.82,179.23,1617,2001,384,coral d18O/Sr/Ca,research/A2/data/linsley2006-AB-noaa.txt
+SWPAC,New Caledonia Amedee,-22.48,166.47,1648,1999,351,coral Sr/Ca SST,research/A2/data/amedee2012_UpdateStephans2004_Anomalies-noaa.txt
+SWPAC,Rarotonga,-21.24,200.17,1727,1996,269,coral Sr/Ca d18O,research/A2/data/linsley2006-2r-srca_noaa.txt
+GOM,Dry Tortugas (Pulaski Reef),24.70,277.20,1734,2008,274,coral Sr/Ca SST,research/A2/data/delong2014-masterSST-noaa.txt
+NWPAC,Ryukyu (Kikai Island),28.30,130.00,1579,2008,429,coral Sr/Ca SST,research/A2/data/kawakubo2017-sst-annual.txt
+NINO34,Nino3.4 reconstruction (Wilson 2010 / Freund 2019),0,215,1540,1998,458,coral+tree-ring index,research/A2/data/enso-wilson2010-comp-noaa.txt
+WPWP,Warm pool index (Freund 2019),0,150,1617,2008,391,coral reconstruction index,research/A2/data/freund2019enso.txt

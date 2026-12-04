@@ -22,10 +22,9 @@ regenerated with the scripts below.
 
 ```r
 install.packages(c("terra", "ncdf4", "Rssa"))
-setwd("regional_test")          # run everything from this folder
-source("00_download_ersst.R")   # 86 MB, once
+source("regional_test/00_download_ersst.R")   # 86 MB, once; no setwd() needed (paths use here::here())
 ```
-then in a terminal: `Rscript 10_region_screening.R`, `Rscript 12_regional_analysis.R MED` (also `GOM`, `WPWP`), `Rscript 13_gleissberg_checks.R`.
+then in a terminal (any folder inside the project): `Rscript regional_test/10_region_screening.R`, `Rscript regional_test/12_regional_analysis.R MED` (also `GOM`, `WPWP`), `Rscript regional_test/13_gleissberg_checks.R`.
 About one minute per region.
 
 ## Result in four sentences
@@ -35,3 +34,16 @@ About one minute per region.
 4. No region shows a significant link to the sunspot number; the 80-yr line peaks together with an Atlantic multidecadal index and is not confirmed by the Dry Tortugas coral.
 
 Data: NOAA ERSSTv6 (PSL), SILSO sunspot number V2.0, NOAA NCEI Paleoclimatology coral and reconstruction records (see `data/proxy_sites.csv`).
+
+## Reihenfolge der Skripte / order of the scripts (Stand 2026-12-04)
+Jedes Skript lässt sich aus **jedem Ordner innerhalb des Projekts** starten (`Rscript <Ordner>/<Skript>`, oder in RStudio bei geöffnetem Projekt *Source*): alle Dateipfade laufen über `here::here()` (Projektwurzel = Ordner mit der Datei `.here`; das Paket `here` muss installiert sein). Ein `setwd()` ist nicht nötig. Fehlt eine Vorstufe, bricht das Skript mit der Meldung „Datei fehlt … zuerst … ausführen“ ab.
+
+| Skript | Liest | Vorher |
+|---|---|---|
+| `00_download_ersst.R` | Internet (NOAA PSL) | nichts, erzeugt `data/ersst.v6.sst.mnmean.nc` |
+| `10_region_screening.R` | ERSST-Datei, `data/silso_monthly.csv` (SILSO; liegt schon in `coral_test/data/` und wird dort gefunden), `data/proxy_sites.csv` | **00**; erzeugt `out/regional_monthly_ersst.csv`, `out/regions_screening.csv` |
+| `11_export_proxies.R` | `coral_test/out/records.rds` | **coral_test/A2_load.R**; erzeugt `data/proxy_annual.csv` (liegt schon im Repo) |
+| `12_regional_analysis.R <Region>` | `out/regional_monthly_ersst.csv`, `data/proxy_*.csv`, `data/silso_monthly.csv` | **10** |
+| `13_gleissberg_checks.R` | `out/regional_monthly_ersst.csv`, `data/silso_monthly.csv` | **10** |
+
+_ERSST-Datei = `data/ersst.v6.sst.mnmean.nc`, nicht im Repo; Download mit `Rscript regional_test/00_download_ersst.R` (liegt dann in `regional_test/data/` und wird von den anderen Ordnern dort gefunden)._

@@ -1,4 +1,13 @@
 # Download ERSSTv6 monthly SST (NOAA PSL, about 86 MB) into data/. Not stored in the repository.
-dir.create("data", showWarnings = FALSE)
-if (!file.exists("data/ersst.v6.sst.mnmean.nc"))
-  download.file("https://downloads.psl.noaa.gov/Datasets/noaa.ersst.v6/sst.mnmean.nc", "data/ersst.v6.sst.mnmean.nc", mode = "wb")
+# ---- Reihenfolge und Dateien (Stand 2026-12-04) ----------------------------------------
+# Start: Rscript regional_test/00_download_ersst.R (Arbeitsordner egal, solange er innerhalb des Projekts liegt),
+#        oder in RStudio *Source*. Pfade laufen über here::here(): Projektwurzel = Ordner mit der Datei .here
+#        (oder .Rproj); das Paket 'here' muss installiert sein.
+# Liest:   Internet (NOAA PSL)
+# Erzeugt: data/ersst.v6.sst.mnmean.nc (86 MB)
+# Vorher auszuführen: keine
+# ------------------------------------------------------------------------------------
+dir.create(here::here("regional_test", "data"), showWarnings = FALSE)
+if (!file.exists(here::here("regional_test", "data", "ersst.v6.sst.mnmean.nc")))
+download.file("https://downloads.psl.noaa.gov/Datasets/noaa.ersst.v6/sst.mnmean.nc",
+    here::here("regional_test", "data", "ersst.v6.sst.mnmean.nc"), mode = "wb")

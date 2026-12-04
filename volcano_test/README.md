@@ -1,6 +1,6 @@
 # volcano_test: what do volcanic eruptions tell us about the inertia of the ocean, and can the Sun produce an 80-year line?
 
-Everything here runs from this folder with the data in `data/` (about 1.3 MB; no downloads). Base R only, plus package `ncdf4` for the solar script.
+Everything here runs with the data in `data/` (about 1.3 MB; no downloads). Base R only, plus package `ncdf4` for the solar script.
 
 | File | What it does |
 |---|---|
@@ -13,7 +13,7 @@ Everything here runs from this folder with the data in `data/` (about 1.3 MB; no
 | `data/` | input series (see below) |
 
 ## How to run (R 4.x, RStudio)
-1. Open the folder `volcano_test` in RStudio (or `setwd()` to it).
+1. Open the project in RStudio (no `setwd()` needed; paths use `here::here()`).
 2. `source("20_volcano_events.R")` (about 1 minute), then `source("31_ar6_factor_check.R")`.
 3. For the solar script install the package once: `install.packages("ncdf4")`, then `source("30_solar_longperiod.R")`.
 Results are written to `out/`.
@@ -24,3 +24,12 @@ Results are written to `out/`.
 - `nino34.long.anom.data`: HadISST Nino3.4 anomaly (NOAA PSL)
 - `ar6_volcanic_sAOD_monthly_1850-2019.csv`, `ar6_volcanic_erf.csv`, `ar6_solar_erf.csv`: IPCC AR6 Chapter 7 forcing series (github.com/chrisroadmap/ar6)
 - `tsi_v03r00_yearly_s1610_e2025_c20260305.nc`: NOAA Climate Data Record of yearly total solar irradiance
+
+## Reihenfolge der Skripte / order of the scripts (Stand 2026-12-04)
+Jedes Skript lässt sich aus **jedem Ordner innerhalb des Projekts** starten (`Rscript <Ordner>/<Skript>`, oder in RStudio bei geöffnetem Projekt *Source*): alle Dateipfade laufen über `here::here()` (Projektwurzel = Ordner mit der Datei `.here`; das Paket `here` muss installiert sein). Ein `setwd()` ist nicht nötig. Fehlt eine Vorstufe, bricht das Skript mit der Meldung „Datei fehlt … zuerst … ausführen“ ab.
+
+| Skript | Liest | Vorher |
+|---|---|---|
+| `20_volcano_events.R` | `data/global_series.csv`, `data/regional_monthly_ersst.csv`, `data/nino34.long.anom.data`, `data/ar6_volcanic_sAOD_monthly_1850-2019.csv` | nichts |
+| `30_solar_longperiod.R` | `data/tsi_v03r00_*.nc`, `data/ar6_solar_erf.csv` | nichts |
+| `31_ar6_factor_check.R` | `data/ar6_volcanic_*.csv`, `out/volcano_onebox_fit.csv` | **20** |
