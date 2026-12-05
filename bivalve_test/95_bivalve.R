@@ -103,12 +103,12 @@ for (r in seq_len(nrow(top))) {
 cat("\nmain series: four strongest separate peaks (period, dAIC):\n")
 print(round(s[match(pk, s$period), c("period", "dAIC")], 1), row.names = FALSE)
 # B3: SST in a box around Grimsey
-# B3: Meerestemperatur in einem Rechteck bei Island (ERSST). Die Datei wird in bivalve_test/data
-# oder followup/data gesucht.
+# B3: Meerestemperatur in einem Rechteck bei Island (ERSST). Die Datei wird nacheinander gesucht in
+# bivalve_test/data, regional_test/data (dorthin laedt regional_test/00_download_ersst.R) und followup/data.
 E <- c(here::here("bivalve_test", "data", "ersst.v6.sst.mnmean.nc"),
-    here::here("followup", "data",
-        "ersst.v6.sst.mnmean.nc"))[file.exists(c(here::here("bivalve_test", "data", "ersst.v6.sst.mnmean.nc"),
-        here::here("followup", "data", "ersst.v6.sst.mnmean.nc")))][1]
+    here::here("regional_test", "data", "ersst.v6.sst.mnmean.nc"),
+    here::here("followup", "data", "ersst.v6.sst.mnmean.nc"))
+E <- E[file.exists(E)][1]
 # Schutzzeile: Fehlt die ERSST-Datei, wird das Herunterladen vorgeschlagen.
 if (is.na(E)) stop("ERSSTv6-Datei fehlt -- zuerst Rscript regional_test/00_download_ersst.R ausführen")
 r <- tryCatch(rast(E, subds = "sst"),
