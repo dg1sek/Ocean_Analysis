@@ -1,0 +1,17 @@
+observed dAIC (script counting) 32.87 P 74 
+invariance check: 0 
+H0 (M1 resid) : AIC AR1 -55.06  AR2 -60.45  ARMA11 -69.35  | ARMA11 coef 0.93 -0.538  sigma 0.1933 
+H1 (M2 resid) : AIC AR1 -95.92  AR2 -93.96  ARMA11 -93.98  | ARMA11 coef 0.402 -0.068  sigma 0.1803 
+joint ML order (1,0,0): AIC M1 -51.06, M2(P=74) -87.92 -> dAIC (sin/cos only, +period => -2) 34.86
+joint ML order (2,0,0): AIC M1 -56.51, M2(P=74) -85.96 -> dAIC (sin/cos only, +period => -2) 27.45
+joint ML order (1,0,1): AIC M1 -65.99, M2(P=74) -85.98 -> dAIC (sin/cos only, +period => -2) 17.99
+ARFIMA(0,d,0) exact ML: H0 d 0.468 AIC -64.80 | H1 d 0.262 AIC -92.38
+            B n_ge     p     q95     q99     max share_P65_90
+AR1_H0    500    0 0.002  4.3484  8.4707 15.0358        0.180
+AR2_H0    500    0 0.002 10.0429 13.4314 20.4362        0.268
+ARMA11_H0 500    8 0.018 25.8159 35.9313 53.4958        0.244
+ARFIMA_H0 500    1 0.004 16.3693 23.9018 36.0356        0.224
+ARMA11_H1 500    0 0.002  2.5694  8.8830 12.5432        0.202
+ARFIMA_H1 500    0 0.002 10.4765 16.0800 25.3035        0.234
+time (s): 46.8 
+note: p = (#null >= obs + 1)/(B + 1); observed dAIC 32.87 (script counting; consistent counting adds +2 to both, p unchanged)

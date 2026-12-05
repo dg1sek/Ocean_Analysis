@@ -1,0 +1,69 @@
+Alfs Linie: Periode 75.8, Maximum bei Jahr 52.6 (mod 75.8)
+Komposit R: 1744 2026  n = 275  Stationen pro Jahr: min 3 max 24 
+
+== D1 R (qcu Komposit) ==
+ from   to   n best_P amp_sd dAIC null95     p  label    ok
+ 1744 2026 275    117   0.37  4.6    4.5 0.049 R full FALSE
+ 1744 1885 134     70   0.35  0.3    3.6 0.199 half 1 FALSE
+ 1886 2026 141    120   0.56 15.4    3.7 0.000 half 2 FALSE
+D1 R: NOT present 
+
+== D1 C (CET) ==
+ from   to   n best_P amp_sd dAIC null95     p  label    ok
+ 1659 2026 368     94   0.34  8.9    5.3 0.007 C full FALSE
+ 1659 1842 184     91   0.39  1.8    4.1 0.130 half 1 FALSE
+ 1843 2026 184     80   0.41  9.7    4.1 0.000 half 2  TRUE
+D1 C: NOT present 
+
+== D2 R (feste Phase, 75,8 Jahre) ==
+ from   to   n  c_sd            sign     p
+ 1744 2026 275 0.153 warm at Alf max 0.179
+
+== D2 C ==
+ from   to   n  c_sd            sign      p
+ 1659 2026 368 0.222 warm at Alf max 0.0142
+
+== D3 Holm (D1 R voll, D2 R) ==
+ D1_R  D2_R 
+0.098 0.179 
+
+== Sensitivitaet ==
+ from   to   n best_P amp_sd dAIC null95         p                      what
+ 1744 2026 275    120   0.35    3    4.3 0.1333333 R homogenisiert (qcf), D1
+ from   to   n  c_sd            sign      p      what
+ 1744 2026 275 0.157 warm at Alf max 0.1665 R qcf, D2
+ from   to   n best_P amp_sd dAIC null95         p      what
+ 1744 2026 277    119   0.25  2.1    4.9 0.1866667 R DJF, D1
+ from   to   n best_P amp_sd dAIC null95          p      what
+ 1744 2026 276    120   0.43  5.4    4.3 0.01666667 R JJA, D1
+ from   to   n best_P amp_sd dAIC null95   p               what
+ 1744 1993 242     40   0.29    1    4.6 0.3 R first 250 yr, D1
+ from   to   n best_P amp_sd dAIC null95 p              what
+ 1777 2026 250    109   0.45 10.5    3.9 0 R last 250 yr, D1
+
+Einzelstationen: beste Periode (40-120 Jahre), davon in 65-90: 6 von 24 
+          id   n best_P dAIC in65_90
+ AU000005010 258    117 16.5   FALSE
+ AU000011801 248    110  6.8   FALSE
+ AUXLT631509 236     99  3.5   FALSE
+ BE000006447 232     94  9.3   FALSE
+ EZE00100082 230     98  1.4   FALSE
+ GM000003319 254    120  7.6   FALSE
+ GM000004199 244    105 16.1   FALSE
+ GM000004204 238    112  7.7   FALSE
+ GM000010962 246    108  7.4   FALSE
+ GME00115771 230    118 10.4   FALSE
+ GME00121138 253    112 15.6   FALSE
+ HUE00000064 232     68  1.0    TRUE
+ HUM00012843 247     73  5.7    TRUE
+ IT000016090 235    103  3.4   FALSE
+ ITE00100554 247    106  5.8   FALSE
+ ITE00115588 262     88 10.3    TRUE
+ ITXLT952926 250     41  2.6   FALSE
+ LH000026730 244     92  2.7   FALSE
+ NLM00006260 321     94  2.0   FALSE
+ NOE00111040 248     83  6.1    TRUE
+ RSM00026063 264     84  4.7    TRUE
+ SZ000001940 271    120  9.2   FALSE
+ SZXLT772084 234     68  8.7    TRUE
+ UKXLT476306 250     53  3.6   FALSE

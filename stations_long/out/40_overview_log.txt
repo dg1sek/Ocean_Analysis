@@ -1,0 +1,13 @@
+Grenze (95 % der besten Werte): Komposit 7.6  CET 7.8 
+
+Spitzen ueber der Grenze, Komposit 1744-2026 (quadratischer Trend):
+ period dAIC
+    105   10
+
+Spitzen ueber der Grenze, CET 1659-2026 (quadratischer Trend):
+ period dAIC
+     96 12.3
+
+In 65-90 Jahren: bester Wert Komposit 3.4  CET 6.4 
+null device 
+          1 

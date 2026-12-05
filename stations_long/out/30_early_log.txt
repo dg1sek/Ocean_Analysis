@@ -1,0 +1,23 @@
+Alfs Linie: Periode 75.8  t* = 52.6 
+
+Uppsala Jahre: 1722 2025  n = 304 
+E 1725-1860: n = 136  Stationen/Jahr min 2 
+
+== E1 (vorab festgelegt) ==
+                                         what from   to   n   c_sd sign     p
+ E1  E (De Bilt+Padova+Uppsala obs) 1725-1860 1725 1860 136 -0.083 cold 0.568
+
+== E2 Vorzeichen (deskriptiv) ==
+          what   c_sd sign
+ CET 1659-1743  0.575 warm
+   E 1725-1860 -0.083 cold
+
+== Sensitivitaet / Einzelreihen (ohne Regel, 2000 Ziehungen) ==
+                             what from   to   n   c_sd sign      p
+ E with Uppsala corrected (col 5) 1725 1860 136 -0.081 cold 0.5800
+                E without Uppsala 1725 1860 120 -0.435 cold 0.0035
+                      E 1725-1900 1725 1900 176 -0.005 cold 0.9730
+      Uppsala obs alone 1725-1860 1725 1860 136  0.116 warm 0.4600
+          De Bilt alone 1725-1860 1725 1860 136 -0.197 cold 0.1560
+           Padova alone 1725-1860 1725 1860 120 -0.552 cold 0.0055
+              CET alone 1725-1860 1725 1860 136  0.019 warm 0.8890

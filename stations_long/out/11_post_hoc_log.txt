@@ -1,0 +1,16 @@
+SD der Jahreswerte: R 0.882 degC, CET 0.718 degC
+
+CET 1659-2026, linear:      n from   to  trend  c_sd          p
+ 368 1659 2026 linear 0.222 0.01466667
+CET 1659-2026, quadratisch (Trend mit Kruemmung):
+   n from   to     trend  c_sd           p
+ 368 1659 2026 quadratic 0.233 0.004333333
+CET nur 1744-2026, linear:
+   n from   to  trend  c_sd         p
+ 283 1744 2026 linear 0.102 0.2723333
+CET nur 1744-2026, quadratisch:
+   n from   to     trend c_sd     p
+ 283 1744 2026 quadratic 0.13 0.099
+Komposit R 1744-2026, quadratisch:
+   n from   to     trend  c_sd          p
+ 275 1744 2026 quadratic 0.168 0.02333333
