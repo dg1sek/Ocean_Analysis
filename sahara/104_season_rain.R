@@ -15,6 +15,8 @@ set.seed(2026)
 # Ordner mit den täglichen Regendateien chirps_d_JAHR.nc (IRI-Kopie von CHIRPS, 0,25 Grad). Änderbar
 # über die Umgebungsvariable DAILY_DIR.
 D <- Sys.getenv("DAILY_DIR", here::here("sahara", "data", "daily"))
+# Schutzzeile: Die 45 Tagesdateien sind gross und nicht im Repo.
+if (length(list.files(D, pattern = "^chirps_d_[0-9]{4}[.]nc$")) == 0) stop("Dateien fehlen: ", D, "/chirps_d_JJJJ.nc (CHIRPS taeglich 0,25 Grad, IRI Data Library; siehe sahara/README) -- oder Ordner per DAILY_DIR angeben")
 yrs <- 1981:2025
 ar1 <- function(x) {
   x <- x - mean(x)

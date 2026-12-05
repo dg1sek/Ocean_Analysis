@@ -3,6 +3,8 @@
 # Aufruf (Arbeitsordner egal, innerhalb des Projekts):  Rscript ocean_basins_clean/tests/vergleich_original.R  <Pfad zu Alfs Repo Ocean_Basins>  <Arbeitsordner fuer den Lauf>
 # Argumente: Pfad zu Alfs Ocean_Basins und ein Ordner für den Lauf (dieser darf ausserhalb des Projekts liegen).
 args <- commandArgs(TRUE)
+# Schutzzeile: Ohne die beiden Argumente (Alfs Ocean_Basins, Arbeitsordner) kann der Vergleich nicht laufen.
+if (length(args) < 2 || !dir.exists(args[1])) stop("Aufruf: Rscript ocean_basins_clean/tests/vergleich_original.R <Pfad zu Alfs Ocean_Basins> <Arbeitsordner>; der erste Ordner muss existieren")
 alf <- normalizePath(args[1])
 lauf <- args[2]
 clean <- here::here("ocean_basins_clean")

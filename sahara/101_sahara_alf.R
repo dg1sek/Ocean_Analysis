@@ -11,6 +11,8 @@ suppressMessages(library(ncdf4))
 set.seed(2026)
 # Pfad der GPCC-Regendatei (über GPCC_FILE änderbar).
 GP <- Sys.getenv("GPCC_FILE", here::here("sahara", "data", "gpcc_v2020_1x1.nc"))   # GPCC v2020 1 deg, see README
+# Schutzzeile: Die GPCC-Datei ist nicht im Repo.
+if (!file.exists(GP)) stop("Datei fehlt: ", GP, " -- GPCC v2020 1 Grad laden (siehe sahara/README) oder Pfad per GPCC_FILE angeben")
 sst <- read.csv(here::here("harmonic_test", "data", "regional_monthly_ersst.csv"))
 # Trägheit einer Reihe (Autokorrelation).
 ar1 <- function(x) {

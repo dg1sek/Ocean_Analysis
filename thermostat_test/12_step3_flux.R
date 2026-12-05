@@ -31,7 +31,10 @@ BL <- 3
 # Hilfsfunktion: eine NCEP-Flussdatei lesen (Werte, Längen, Breiten, Zeit; die Zeit ist in Stunden
 # seit 1800-01-01).
 rd <- function(v) {
-  nc <- nc_open(sprintf(here::here("thermostat_test", "data", "ncep_%s.nc"), v))
+  fn <- sprintf(here::here("thermostat_test", "data", "ncep_%s.nc"), v)
+  # Schutzzeile: NCEP-Flussdateien sind nicht im Repo.
+  if (!file.exists(fn)) stop("Datei fehlt: ", fn, " -- siehe thermostat_test/data_README.txt (NCEP/NCAR Reanalysis 1)")
+  nc <- nc_open(fn)
   a <- ncvar_get(nc, v)
   lon <- nc$dim$lon$vals
   lat <- nc$dim$lat$vals

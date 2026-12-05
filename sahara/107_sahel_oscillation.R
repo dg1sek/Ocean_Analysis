@@ -14,6 +14,8 @@ set.seed(2026, kind = "L'Ecuyer-CMRG")
 # Q9: Ist die Regenschwankung im Sahel eine Schwingung oder ein Regimewechsel (Sprung)? GPCC-Datei
 # (Pfad über GPCC_FILE änderbar).
 GP <- Sys.getenv("GPCC_FILE", here::here("sahara", "data", "gpcc_v2020_1x1.nc"))
+# Schutzzeile: Die GPCC-Datei ist nicht im Repo.
+if (!file.exists(GP)) stop("Datei fehlt: ", GP, " -- GPCC v2020 1 Grad laden (siehe sahara/README) oder Pfad per GPCC_FILE angeben")
 # GPCC-Regen im Band 10-20 N (zwei Teile zusammengesetzt), flächengewichtet; R = Regen
 # Juni-September je Jahr 1901-2019.
 g <- nc_open(GP)

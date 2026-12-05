@@ -4,12 +4,20 @@
 source(here::here("ocean_basins_clean", "scripts", "00_einstellungen.R"))
 # Monatsreihe der Region lesen (Funktion in R/funktionen_daten.R) und den Jahresgang entfernen: Rest
 # = Anomalie.
-reihe  <- lese_regionalreihe(file.path(einstellung$daten_ordner, "regional_monthly_ersst.csv"),
-    einstellung$region)
+# Die Datei wird zuerst im Datenordner gesucht, danach in harmonic_test/data (dort liegt sie in diesem Fork).
+csv <- c(file.path(einstellung$daten_ordner, "regional_monthly_ersst.csv"),
+    here::here("harmonic_test", "data", "regional_monthly_ersst.csv"))
+csv <- csv[file.exists(csv)][1]
+if (is.na(csv)) stop("Datei fehlt: regional_monthly_ersst.csv -- aus harmonic_test/data nach ocean_basins_clean/data kopieren (oder OCEAN_DATEN setzen)")
+reihe  <- lese_regionalreihe(csv, einstellung$region)
 reihe$anomalie <- entferne_jahresgang(reihe$wert_roh)
 # Sonnenflecken zu einer Monatsreihe der Strahlung aufbereiten (R/funktionen_solar.R). Daraus die
 # Sonnenminima bestimmen (knoten).
-solar  <- solar_monatsreihe(file.path(einstellung$daten_ordner, "solar", "SN_d_tot_V2.0.csv"))
+sn <- c(file.path(einstellung$daten_ordner, "solar", "SN_d_tot_V2.0.csv"),
+    here::here("harmonic_test", "data", "solar", "SN_d_tot_V2.0.csv"))
+sn <- sn[file.exists(sn)][1]
+if (is.na(sn)) stop("Datei fehlt: solar/SN_d_tot_V2.0.csv -- SILSO (sidc.be/SILSO, taegliche Sonnenflecken, Nutzungsbedingungen dort) laden und nach ocean_basins_clean/data/solar/ legen")
+solar  <- solar_monatsreihe(sn)
 knoten <- solar_knoten(solar)
 # Solarer Trend: ein Spline, dessen Knoten an den Sonnenminima liegen, an die Anomalie angepasst.
 # Rest (residuum_solar) = Anomalie minus Trend.

@@ -48,6 +48,8 @@ load_ersst <- function() {
 # Allgemeiner Lader für OISST v2 und HadSST4. Für OISST wird die Land-Meer-Maske angewendet, weil
 # die Datei Land auffüllt.
 load_nc <- function(f, var, tconv, mask = NULL) {
+  # Schutzzeile: Fehlt eine Datei (nicht im Repo), steht hier, wo sie beschrieben ist.
+  for (g in c(f, mask)) if (!file.exists(g)) stop("Datei fehlt: ", g, " -- siehe thermostat_test/data_README.txt (Download-Quellen)")
   nc <- nc_open(f)
   a <- ncvar_get(nc, var)
   if (!is.null(mask)) {
